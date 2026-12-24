@@ -77,12 +77,13 @@ delete from public.crs where email = 'old-admin@gmail.com';
 | কাজ | বাটন | যা মনে রাখবেন |
 |---|---|---|
 | CT, lab test, viva, project | Add a CT, lab or project | CT number নিজে বসে। AM/PM দেখে নিন। Topic আলাদা করতে `;` দিন |
-| এক দিন বা প্রতি সপ্তাহের routine | Change classes or labs | Only one day না Every week, আগে বেছে নিন |
+| পুরো সপ্তাহের routine | Weekly routine table | Course চেপে ঘরে ঘরে চাপুন, শেষে Save week |
+| এক দিনের পরিবর্তন | Change one day | 9:30-এর মতো অন্য সময়ের ক্লাসও এখানে বসে |
 | ক্লাস বা lab বাতিল | Cancel a class | CT-র card আলাদা, CT পিছালে সেটিও edit করুন |
 | নিজের ভাষায় খবর | Write an update | সর্বোচ্চ 200 অক্ষর, শেষ তারিখের পর নিজে সরে যায় |
 | নতুন term | Current term | পুরো ক্লাসের জন্য বদলায়। প্রতি term-এর তথ্য আলাদা থাকে |
 
-**নতুন term শুরুর checklist:** Current term বদলান → নতুন CR যোগ ও পুরোনো CR সরান → Weekly routine বসান → CT যোগ করুন → Drive link ঠিক আছে কি না দেখুন।
+**নতুন term শুরুর checklist:** Current term বদলান → নতুন CR যোগ ও পুরোনো CR সরান → Weekly routine table বসান → CT যোগ করুন → Drive link ঠিক আছে কি না দেখুন।
 
 পরিবর্তন সবার ফোনে প্রায় এক মিনিটে পৌঁছায়।
 
@@ -135,13 +136,15 @@ alter table public.updates add constraint updates_text_check check (char_length(
 | যা বদলাবেন | খুঁজুন |
 |---|---|
 | ছকের রং, ঘরের মাপ | CSS-এ `.grid` |
-| ছকের গঠন | `function fillGrid` |
+| ছকের গঠন (student ও CR দুটিরই) | `function weekTable` |
+| কোন সপ্তাহ, তারিখ, Table বা List | `function fillGrid`, `function weekListDay` |
+| CR-এর ছক | `id="week-form"`, `function tapBox`, `const weekDays` |
 | Period-এর সময় | `const hours = [8, 9, 10,` |
-| কোন কোন দিন | `[6, "Sa"], [0, "Su"]`, আর HTML-এ `id="c-day"` |
+| কোন কোন দিন | `const weekDays`, `const dayShort`, আর HTML-এ `id="c-day"` |
 | আজকের ক্লাস ও lab-এর তালিকা | `function showClass` |
 | বিকেল 5টার নিয়ম | `function dayToShow`-এ `now.getHours() < 17` |
 | ক্লাস 50 ও lab 170 মিনিট | `const slotEnd` |
-| CR-এর routine form | `function slotBox` ও `id="class-form"` |
+| এক দিনের form | `function slotBox` ও `id="class-form"` |
 
 **Routine যেভাবে জমা থাকে:** `routine` table-এ প্রতি term-এর প্রতি দিনে একটি row। `weekday`: 0 = রবিবার, 6 = শনিবার। `slots`-এ তালিকা:
 
@@ -152,7 +155,7 @@ alter table public.updates add constraint updates_text_check check (char_length(
 
 `group` ফাঁকা মানে সাধারণ ক্লাস, `A1` / `A2` মানে ওই section-এর lab, `All` মানে দুই section-এর lab একসঙ্গে। CT slot-এর `course` হলো `CT`। **নতুন layout এই গঠনটি মেনে চললে পুরোনো তথ্য ঠিক থাকবে।**
 
-**নতুন section (যেমন B1) যোগ করতে:** code-এ `"A1"` লেখা সব জায়গা দেখুন: `groupText`, `showClass`, `fillGrid`, `slotBox`, `add-lab`, আর CSS-এ `data-group`।
+**নতুন section (যেমন B1) যোগ করতে:** code-এ `"A1"` লেখা সব জায়গা দেখুন: `groupText`, `showClass`, `weekTable`, `w-groups`, `slotBox`, `add-lab`, আর CSS-এ `data-group`।
 
 ### অন্যান্য
 
@@ -249,7 +252,7 @@ This part is in English so that any AI tool can follow it exactly.
 - Never disable Row Level Security, never give `anon` write access, and never put a `service_role` or `sb_secret_` key in any file. The `sb_publishable_` key in `index.html` is meant to be public.
 - For database changes, write a small new SQL file and also update `setup.sql`. Never drop a table that holds live data.
 - Keep the credit "Made by Nahiar Abeer, BME, BUET", `privacy.html` and its link.
-- Test before publishing: page loads signed out, CT countdown, routine table, A1/A2 labs, sign in, add/edit/delete/undo a CT, cancel a class, write an update, Manage CRs, 360px width, and no errors in the console.
+- Test before publishing: page loads signed out, CT countdown, routine table, A1/A2 labs, sign in, add/edit/delete/undo a CT, the weekly routine table (tap, erase, labs, save, undo), cancel a class, write an update, Manage CRs, 360px width, and no errors in the console.
 
 ## 11. দায়িত্ব অন্যকে বুঝিয়ে দেওয়া
 
@@ -272,7 +275,6 @@ Nahiar না থাকলে সাইট চালাতে তিনটি �
 
 ## 13. জানা সীমাবদ্ধতা ও ভবিষ্যতের কাজ
 
-- **Table editor:** Notion-এর মতো ছকে routine edit। `routine.slots`-এর গঠন একই রাখলে database বদলাতে হবে না।
 - **PWA:** Home Screen-এ app-এর মতো রাখা ও internet ছাড়া খোলা। এখন internet ছাড়া শুধু খোলা থাকা পেজে শেষ তথ্য দেখায়।
 - **ছকের period:** 8:00 থেকে 4:00, এক ঘণ্টা করে। অন্য সময়ের ক্লাস কাছের ঘরে বসে।
 - **CT-র দৈর্ঘ্য:** জমা থাকে না, তাই শুরুর সময় হলেই "is over" ধরে।

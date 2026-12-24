@@ -188,6 +188,15 @@
     .grid .half[data-group="A1"] i { background: #1f5f99; }
     .grid .half[data-group="A2"] i { background: #9d2f6b; }
     .grid .half small { display: inline; }
+    #week .chips { margin: 0 0 12px; }
+    .grid tr > :first-child { width: 58px; }
+    .grid .ct-mark { display: block; margin: 2px 3px; padding: 2px; font-size: 12px; font-weight: 700; color: white; background: #b3261e; border-radius: 5px; }
+    #week-list h3 { font-size: 17px; margin: 18px 0 8px; }
+    #week-list .classes p { padding: 14px 0; }
+    .grid.edit td { cursor: pointer; }
+    .grid.edit td:focus-visible, .grid.edit .picked { outline: 3px solid #17212b; outline-offset: -3px; }
+    #w-tools button { padding: 11px 12px; }
+    #w-help { min-height: 44px; margin: 12px 0; }
     #notice, #x-preview { padding: 10px 14px; margin-bottom: 14px; color: white; background: #7a0c12; border-radius: 10px; line-height: 1.4; }
     #notice p, #x-preview p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-weight: 600; }
     #notice .text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
@@ -197,6 +206,7 @@
     .cut strong, .cut b { text-decoration: line-through; }
     .cut em { font-style: normal; font-weight: 700; color: #b3261e; }
     .lab.cut { color: #17212b; background: #f6d9d7; }
+    .classes .ct-mark { display: inline-block; margin: 0 6px 14px 0; padding: 4px 10px; font-size: 14px; font-weight: 700; color: white; background: #b3261e; border-radius: 6px; }
     .grid .cut { text-decoration: line-through; color: #b3261e; }
     #x-preview { margin: 14px 0 0; }
     #cancel-list .check { padding: 6px 0; font-weight: 400; line-height: 1.4; }
@@ -209,6 +219,7 @@
     .over { opacity: 0.55; }
     .slot .row > label:first-child { flex: 1.5; }
     .slot input { padding: 10px 8px; }
+    .grid + .hint { margin-top: 6px; }
     .slot { margin-top: 14px; padding: 2px 14px 14px; border: 1px solid #b9c2ca; border-radius: 12px; }
     .slot button { margin-top: 14px; padding: 12px; }
     .resources {
@@ -298,7 +309,8 @@
 
   <section id="home" hidden>
     <button class="main big" id="add-ct">+ Add a CT, lab or project <span>Course, date, time and syllabus</span></button>
-    <button class="big" id="change-class">Change classes or labs <span>For one day, or every week</span></button>
+    <button class="big" id="edit-week">Weekly routine table <span>Set the whole week by tapping boxes</span></button>
+    <button class="big" id="change-class">Change one day <span>For one date, or a class at an unusual time</span></button>
 
     <button class="big" id="write-update">Write an update <span>Your own words, shown at the top</span></button>
     <button class="big delete" id="cancel-class">Cancel a class <span>Shows a red update at the top</span></button>
@@ -386,6 +398,32 @@
     </div>
   </form>
 
+  <form id="week-form" hidden>
+    <h2>Weekly routine table</h2>
+    <p>Tap a course, then tap every box where it belongs. Tap the same box again to clear it.</p>
+    <div class="chips" id="w-tools"></div>
+    <div id="w-groups" hidden>
+      <label>Who has this lab?</label>
+      <div class="chips"></div>
+    </div>
+    <p class="hint" id="w-help" role="status"></p>
+    <div class="grid edit" id="w-grid"></div>
+    <p class="hint">Swipe the table sideways for the afternoon.</p>
+    <div class="slot" id="w-details" hidden>
+      <label id="w-title"></label>
+      <div class="row">
+        <label>Room <input id="w-room"></label>
+        <label>Teacher <input id="w-teacher"></label>
+      </div>
+    </div>
+    <label>Usual classroom <input id="w-home" value="ECE-1104"></label>
+    <div class="row">
+      <button type="button" class="cancel">Back</button>
+      <button class="main">Save week</button>
+    </div>
+    <button type="button" class="delete" id="w-reset">Undo all unsaved changes</button>
+  </form>
+
   <form id="update-form" hidden>
     <h2>Write an update</h2>
     <label>Message <textarea id="u-text" maxlength="200" placeholder="Math 215 class will not happen today. Sir is trying to take it on Sunday at 11:00 AM." required></textarea></label>
@@ -467,8 +505,15 @@
 
   <details id="week" open>
     <summary>Full class routine</summary>
+    <div class="chips">
+      <button type="button" data-week="0">This week</button>
+      <button type="button" data-week="1">Next week</button>
+      <button type="button" data-view="table">Table</button>
+      <button type="button" data-view="list">List</button>
+    </div>
+    <div id="week-list" hidden></div>
     <div class="grid" id="grid" tabindex="0" role="region" aria-label="Full class routine"></div>
-    <p class="hint">Swipe sideways to see the afternoon.</p>
+    <p class="hint" id="swipe">Swipe sideways to see the afternoon.</p>
   </details>
 
   <a class="resources" href="https://drive.google.com/drive/folders/1j6FqK4fmG98bqiMEmbCm33NW3vKUBu19" target="_blank" rel="noopener">
@@ -886,7 +931,12 @@
 
     // ---------- Full class routine ----------
     const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16];
-    function fillGrid(shownDay) {
+    const dayShort = { 6: "Sa", 0: "Su", 1: "Mo", 2: "Tu", 3: "We", 4: "Th", 5: "Fr" };
+    const hourOf = x => Math.min(16, Math.max(8, Number(x.time.slice(0, 2))));
+
+    // Draws the table. Used by the student page and by the CR's table editor.
+    // Each row: { n, note, slots, now, cut(x), exams }
+    function weekTable(rows) {
       const table = make("table", "", "");
       const top = make("tr", "", "");
       top.append(make("th", "", ""), ...hours.map((h, i) => {
@@ -899,31 +949,41 @@
       head.append(top);
       const body = make("tbody", "", "");
 
-      for (const [n, name] of [[6, "Sa"], [0, "Su"], [1, "Mo"], [2, "Tu"], [3, "We"]]) {
-        const row = make("tr", shownDay && shownDay.getDay() === n ? "now" : "", "");
-        row.append(make("th", "", name));
-        const slots = [...(routine[n] || [])].sort(byTime);
-        const cut = x => shownDay && shownDay.getDay() === n && cancelOf(shownDay, x) ? "cut" : "";
-        const hourOf = x => Math.min(16, Math.max(8, Number(x.time.slice(0, 2))));
+      for (const day of rows) {
+        const row = make("tr", day.now ? "now" : "", "");
+        const label = make("th", "", dayShort[day.n]);
+        if (day.note) label.append(make("small", "", day.note));
+        row.append(label);
+        const slots = [...day.slots].sort(byTime);
+        const cut = x => day.cut && day.cut(x) ? "cut" : "";
+        // Show the time only when a class does not start on the hour
+        const odd = x => x.time.endsWith(":00") && x.time >= "08:00" ? "" : showTime(new Date("2026-01-01T" + x.time));
+
         for (let h = 8; h <= 16;) {
           const lab = slots.some(x => x.group && hourOf(x) === h);
           const span = lab ? Math.min(3, 17 - h) : 1;
           const here = slots.filter(x => hourOf(x) >= h && hourOf(x) < h + span);
           const cell = make("td", "", "");
           cell.colSpan = span;
+          cell.dataset.day = day.n;
+          cell.dataset.hour = h;
           if (lab) {
             const whole = here.some(x => x.group === "All");
             for (const g of whole ? ["All"] : ["A1", "A2"]) {
               const half = make("div", "half", "");
               half.dataset.group = g;
               for (const x of here.filter(x => x.group === g)) {
-                half.append(make("strong", cut(x), x.course), make("small", "", x.room), make("i", "", groupText(g)));
+                half.append(make("strong", cut(x), x.course), make("small", "", [odd(x), x.room].filter(Boolean).join(" ")), make("i", "", groupText(g)));
               }
               cell.append(half);
             }
             for (const x of here.filter(x => !x.group)) cell.append(make("div", "half", x.course));
           } else {
-            for (const x of here) cell.append(make("strong", cut(x), x.course), make("small", "", x.teacher));
+            for (const x of here) cell.append(make("strong", cut(x), x.course), make("small", "", [odd(x), x.teacher].filter(Boolean).join(" ")));
+          }
+          for (const ct of day.exams || []) {
+            const at = Math.min(16, Math.max(8, Number(ct.at.slice(11, 13))));
+            if (at >= h && at < h + span) cell.append(make("span", "ct-mark", ct.course + " " + kind(ct)));
           }
           row.append(cell);
           h += span;
@@ -931,7 +991,67 @@
         body.append(row);
       }
       table.append(head, body);
-      el("grid").replaceChildren(table);
+      return table;
+    }
+
+    // Seven real dates from Saturday, with one-day changes, cancelled classes and CTs
+    let weekAhead = 0, weekView = "table";
+    function fillGrid(shownDay) {
+      const now = clock();
+      const start = new Date(shownDay || now);
+      start.setHours(0, 0, 0, 0);
+      start.setDate(start.getDate() - (start.getDay() + 1) % 7 + weekAhead * 7);
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(start);
+        date.setDate(date.getDate() + i);
+        const key = dateKey(date);
+        const exams = cts.filter(ct => ct.at.slice(0, 10) === key);
+        const slots = classOn(date) || [];
+        // Thursday and Friday show only when something is on
+        if (i > 4 && !slots.length && !exams.length) continue;
+        days.push({
+          n: date.getDay(), date, slots, exams,
+          note: date.getDate() + " " + date.toLocaleDateString("en-GB", { month: "short" }),
+          now: Boolean(shownDay) && key === dateKey(shownDay),
+          cut: x => cancelOf(date, x)
+        });
+      }
+      for (const b of document.querySelectorAll("[data-week]")) b.setAttribute("aria-pressed", String(Number(b.dataset.week) === weekAhead));
+      for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === weekView));
+      const list = weekView === "list";
+      el("grid").hidden = list;
+      el("swipe").hidden = list;
+      el("week-list").hidden = !list;
+      el("grid").replaceChildren(weekTable(days));
+      el("week-list").replaceChildren(...days.flatMap(day => weekListDay(day, now)));
+    }
+
+    function weekListDay(day, now) {
+      const name = dayName(day.date, now);
+      const card = make("div", "classes", "");
+      for (const x of [...day.slots].sort(byTime)) {
+        const cancel = day.cut(x);
+        const row = make("div", cancel ? "cut" : "", "");
+        const text = make("span", "", "");
+        text.append(make("strong", "", x.course === "CT" ? "CT slot" : x.course), x.group ? " lab, " + groupText(x.group).replace(" ", " and ") : "");
+        const more = [courseName(x.course), x.teacher, x.group ? roomText(x.room) : ""].filter(Boolean).join(", ");
+        if (more) text.append(make("br", "", ""), more);
+        if (cancel) text.append(make("br", "", ""), make("em", "", "Cancelled"));
+        row.append(text, make("b", "", showTime(timeOn(day.date, x.time))));
+        card.append(row);
+      }
+      if (!day.slots.length) card.append(make("p", "", "No class"));
+      for (const ct of day.exams) card.append(make("span", "ct-mark", ct.course + " " + kind(ct) + ", " + showTime(new Date(ct.at))));
+      return [make("h3", "", (name === "Today" || name === "Tomorrow" ? name + ", " : day.date.toLocaleDateString("en-GB", { weekday: "long" }) + ", ") + day.note), card];
+    }
+
+    for (const b of document.querySelectorAll("[data-week], [data-view]")) {
+      b.addEventListener("click", () => {
+        if (b.dataset.week) weekAhead = Number(b.dataset.week);
+        else weekView = b.dataset.view;
+        fillGrid(dayToShow(clock()));
+      });
     }
 
     // ---------- Next CTs button ----------
@@ -990,7 +1110,7 @@
       else if (!fromHistory && step < 0) history.go(step);
       else if (!fromHistory) history.replaceState({ screen: name }, "");
       screen = name;
-      for (const id of ["student", "login", "home", "ct-form", "class-form", "cancel-form", "update-form", "crs-form"]) el(id).hidden = id !== name;
+      for (const id of ["student", "login", "home", "ct-form", "class-form", "cancel-form", "update-form", "crs-form", "week-form"]) el(id).hidden = id !== name;
       el("title").textContent = cr && name !== "student" ? "Hi, " + cr.name : "CT and Routine";
       el("sign-btn").hidden = name.endsWith("-form");
       el("sign-btn").textContent = name === "login" || name === "home" ? "Back"
@@ -1353,6 +1473,148 @@
       const old = editing;
       save(() => must(old ? db.from("cts").update(ctRow(ct)).eq("id", old.id) : db.from("cts").insert(ctRow(ct))),
         "Saved. Students will see it.");
+    });
+
+    // ---------- Weekly routine table (CR) ----------
+    const weekDays = [6, 0, 1, 2, 3];
+    let draft = null;         // unsaved copy of the week: { 6: [slots], 0: [slots], ... }
+    let draftTerm = "";
+    let tool = "details";     // "details", "erase", "CT" or a course number
+    let labGroup = "A1";
+    let picked = null;        // the class whose room and teacher are being edited
+
+    const sameSlots = (a, b) => {
+      const text = list => JSON.stringify([...(list || [])].sort((x, y) => (x.time + x.group).localeCompare(y.time + y.group))
+        .map(x => [x.time, x.course, x.room, x.group, x.teacher]));
+      return text(a) === text(b);
+    };
+    const changedDays = () => weekDays.filter(n => !sameSlots(draft[n], routine[n]));
+
+    function newDraft() {
+      draft = {};
+      for (const n of weekDays) draft[n] = (routine[n] || []).map(x => slot(x.time, x.course, x.room, x.group, x.teacher));
+      draftTerm = term;
+      picked = null;
+    }
+
+    el("edit-week").addEventListener("click", () => {
+      const kept = draft && draftTerm === term && changedDays().length;
+      if (!kept) newDraft();
+      const list = [...curriculum[term], ...(term[0] === "4" ? curriculum.electives : [])];
+      const tools = [["details", "Room or teacher"], ["erase", "Erase"], ["CT", "CT slot"], ...list.map(c => [c.no, c.no])];
+      el("w-tools").replaceChildren(...tools.map(([id, text]) => {
+        const b = action(text, () => setTool(id));
+        b.type = "button";
+        b.dataset.tool = id;
+        return b;
+      }));
+      show("week-form");
+      setTool(list[0].no);
+      if (kept) toast("Your unsaved changes are still here");
+    });
+
+    for (const [id, text] of [["A1", "A1"], ["A2", "A2"], ["All", "Both together"], ["", "1-hour class"]]) {
+      const b = action(text, () => { labGroup = id; setTool(tool); });
+      b.type = "button";
+      b.dataset.group = id;
+      el("w-groups").querySelector(".chips").append(b);
+    }
+
+    const isLab = no => { const c = findCourse(no); return Boolean(c) && c.type === "Sessional"; };
+
+    function setTool(id) {
+      tool = id;
+      picked = null;
+      for (const b of el("w-tools").children) b.setAttribute("aria-pressed", String(b.dataset.tool === id));
+      for (const b of el("w-groups").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.group === labGroup));
+      el("w-groups").hidden = !isLab(id);
+      el("w-help").textContent = id === "details" ? "Tap a class to change its room or teacher."
+        : id === "erase" ? "Tap a class to remove it."
+        : id === "CT" ? "CT slot. Tap the boxes kept for CTs."
+        : courseName(id) + (isLab(id) && labGroup ? ". Tap the box where the lab starts. It fills 3 periods." : ". Tap its boxes.");
+      drawDraft();
+    }
+
+    function drawDraft() {
+      el("w-grid").replaceChildren(weekTable(weekDays.map(n => ({ n, slots: draft[n] }))));
+      for (const cell of el("w-grid").querySelectorAll("td")) {
+        cell.tabIndex = 0;
+        cell.setAttribute("role", "button");
+        const inside = draft[cell.dataset.day].some(x => x === picked && hourOf(x) >= cell.dataset.hour && hourOf(x) < Number(cell.dataset.hour) + cell.colSpan);
+        if (inside) cell.classList.add("picked");
+        const at = Number(cell.dataset.hour);
+        cell.setAttribute("aria-label", dayShort[cell.dataset.day] + " " + (at > 12 ? at - 12 : at) + ":00, " + (cell.textContent || "empty"));
+      }
+      el("w-details").hidden = !picked;
+      const n = changedDays().length;
+      el("w-reset").hidden = !n;
+    }
+
+    // Do two classes use the same period for the same people?
+    function clash(a, b) {
+      const length = x => x.group ? 3 : 1;
+      const overlap = hourOf(a) < hourOf(b) + length(b) && hourOf(b) < hourOf(a) + length(a);
+      const differentLabs = a.group && b.group && a.group !== "All" && b.group !== "All" && a.group !== b.group;
+      return overlap && !differentLabs;
+    }
+
+    function tapBox(cell, half) {
+      const n = cell.dataset.day, h = Number(cell.dataset.hour);
+      const inCell = draft[n].filter(x => hourOf(x) >= h && hourOf(x) < h + cell.colSpan);
+      const group = half && half.dataset.group;
+      const target = inCell.filter(x => !group || x.group === group);
+
+      if (tool === "erase") {
+        draft[n] = draft[n].filter(x => !target.includes(x));
+      } else if (tool === "details") {
+        picked = target[0] || inCell[0] || null;
+        if (picked) {
+          el("w-title").textContent = dayShort[n] + ", " + showTime(new Date("2026-01-01T" + picked.time)) + ", " + slotName(picked);
+          el("w-room").value = picked.room;
+          el("w-teacher").value = picked.teacher;
+        }
+      } else {
+        const g = isLab(tool) ? labGroup : "";
+        const start = g ? Math.min(h, 14) : h;
+        const same = inCell.find(x => x.course === tool && x.group === g);
+        if (same) {
+          draft[n] = draft[n].filter(x => x !== same);
+        } else {
+          // Reuse the room and teacher already given to this course
+          const known = weekDays.flatMap(d => draft[d]).find(x => x.course === tool && (!g || x.group === g)) ||
+            weekDays.flatMap(d => draft[d]).find(x => x.course === tool);
+          const x = slot(two(start) + ":00", tool, known ? known.room : g ? "" : el("w-home").value.trim(), g, known ? known.teacher : "");
+          draft[n] = [...draft[n].filter(y => !clash(x, y)), x];
+        }
+      }
+      drawDraft();
+    }
+
+    el("w-grid").addEventListener("click", e => {
+      const cell = e.target.closest("td");
+      if (cell) tapBox(cell, e.target.closest(".half"));
+    });
+    el("w-grid").addEventListener("keydown", e => {
+      if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches("td")) return;
+      e.preventDefault();
+      const { day, hour } = e.target.dataset;
+      tapBox(e.target, null);
+      const again = el("w-grid").querySelector(`td[data-day="${day}"][data-hour="${hour}"]`);
+      if (again) again.focus();
+    });
+    el("w-room").addEventListener("input", () => { picked.room = el("w-room").value.trim(); });
+    el("w-teacher").addEventListener("input", () => { picked.teacher = el("w-teacher").value.trim(); });
+    for (const id of ["w-room", "w-teacher"]) el(id).addEventListener("change", drawDraft);
+    el("w-reset").addEventListener("click", () => { newDraft(); drawDraft(); });
+
+    el("week-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const days = changedDays();
+      if (!days.length) { toast("Nothing has changed yet"); return; }
+      const rows = from => days.map(n => ({ term, weekday: n, slots: from[n] || [] }));
+      const next = rows(draft), old = rows(routine);
+      save(() => must(db.from("routine").upsert(next)), "Routine saved. Students will see it.",
+        () => must(db.from("routine").upsert(old)));
     });
 
     // ---------- Write an update ----------
