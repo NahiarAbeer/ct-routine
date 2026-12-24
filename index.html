@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Nahiar Abeer">
-  <title>CT and Class Routine</title>
+  <title>BUET BME Live Routine</title>
+  <meta name="description" content="CT dates, labs and the live class routine for BUET BME students. A student-made site.">
+  <meta name="theme-color" content="#17212b">
+  <meta property="og:title" content="BUET BME Live Routine">
+  <meta property="og:description" content="CT dates, labs and the live class routine. Made by a student.">
+  <meta property="og:image" content="https://nahiarabeer.github.io/ct-routine/logo.png">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="logo.png">
   <style>
     * { box-sizing: border-box; margin: 0; }
 
@@ -23,10 +30,17 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       margin-bottom: 16px;
+      padding: 14px;
+      color: white;
+      background: #17212b;
+      border-radius: 16px;
     }
-    .top h1 { font-size: 20px; }
-    .top button { width: auto; margin: 0; padding: 12px 16px; }
+    .top img { flex: 0 0 48px; border-radius: 12px; }
+    .top div { flex: 1; min-width: 0; }
+    .top h1 { font-size: 18px; line-height: 1.2; }
+    .top button { flex: none; width: auto; margin: 0; padding: 12px 14px; }
 
     .chill {
       background: #bfe3fb;
@@ -81,7 +95,7 @@
     .check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
     .check input { width: 24px; min-height: 24px; height: 24px; margin: 0; }
     #preview { margin-top: 16px; }
-    .top p { margin-top: 2px; color: #4c5964; }
+    .top p { margin-top: 2px; font-size: 14px; color: #c5ced6; }
     .card h2 + p { font-weight: 600; }
     .stack button { width: 100%; text-align: left; }
     .stack span { display: block; font-weight: 400; margin-top: 2px; }
@@ -292,7 +306,8 @@
   <section id="notice" hidden></section>
 
   <header class="top">
-    <div><h1 id="title">CT and Routine</h1><p id="term-line"></p></div>
+    <img src="logo.svg" alt="" width="48" height="48">
+    <div><h1 id="title">BUET BME Live Routine</h1><p id="term-line"></p></div>
     <button id="sign-btn">CR sign in</button>
   </header>
 
@@ -527,6 +542,7 @@
 
     <footer class="credit">
       <p>Made by <strong>Nahiar Abeer</strong>, BME, BUET</p>
+      <p>Student-made. Not an official BUET website.</p>
       <p><a href="privacy.html">Privacy and terms</a></p>
     </footer>
   </main>
@@ -1111,10 +1127,10 @@
       else if (!fromHistory) history.replaceState({ screen: name }, "");
       screen = name;
       for (const id of ["student", "login", "home", "ct-form", "class-form", "cancel-form", "update-form", "crs-form", "week-form"]) el(id).hidden = id !== name;
-      el("title").textContent = cr && name !== "student" ? "Hi, " + cr.name : "CT and Routine";
+      el("title").textContent = cr && name !== "student" ? "Hi, " + cr.name : "BUET BME Live Routine";
       el("sign-btn").hidden = name.endsWith("-form");
       el("sign-btn").textContent = name === "login" || name === "home" ? "Back"
-        : cr ? "Back to CR panel" : "CR sign in";
+        : cr ? "CR panel" : "CR sign in";
       el("term-line").textContent = termName(term);
       showNotice(clock());
       if (name === "home") fillHome();
