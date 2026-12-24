@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CT and Class Routine</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f3f5f7;
+      color: #17212b;
+      padding: 20px 16px 32px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    [hidden] { display: none !important; }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .top h1 { font-size: 20px; }
+    .top button { width: auto; margin: 0; padding: 12px 16px; }
+
+    .chill {
+      background: #bfe3fb;
+      padding: 20px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+    }
+    .chill { display: flex; align-items: center; gap: 14px; padding: 16px; }
+    .chill[data-mood="worried"] { background: #ffd2a1; }
+    .chill[data-mood="panic"] { background: #ffc4bd; }
+    .chill svg { flex: 0 0 104px; width: 104px; height: 112px; overflow: visible; }
+    .chill h2 { font-size: 21px; line-height: 1.25; }
+    .face { display: none; }
+    [data-mood="calm"] .calm, [data-mood="happy"] .happy,
+    [data-mood="worried"] .worried, [data-mood="panic"] .panic { display: inline; }
+    .chill[data-mood="calm"] { background: #cfeee6; }
+    #mascot { transform-origin: 80px 164px; animation: breathe 3s ease-in-out infinite; }
+    [data-mood="happy"] #mascot { animation: hop 0.9s ease-in-out infinite; }
+    [data-mood="worried"] #mascot { animation: sway 1.4s ease-in-out infinite; }
+    [data-mood="panic"] #mascot { animation: shake 0.25s linear infinite; }
+    @keyframes breathe { 50% { transform: scaleY(1.03); } }
+    @keyframes hop { 50% { transform: translateY(-8px); } }
+    @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    @keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+    @media (prefers-reduced-motion: reduce) { #mascot { animation: none !important; } }
+    .chill p { margin-top: 4px; }
+
+    form { background: white; padding: 16px; border-radius: 14px; margin-bottom: 24px; }
+    form h2 { font-size: 20px; }
+    form p { margin-top: 6px; line-height: 1.45; }
+    form label { display: block; margin-top: 14px; font-weight: 600; }
+    input, select, textarea {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 6px;
+      padding: 10px 12px;
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #7d8993;
+      border-radius: 10px;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .row { display: flex; gap: 10px; }
+    .row > label { flex: 1; min-width: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chips button { width: auto; margin: 0; padding: 12px 14px; border-radius: 10px; }
+    .chips [aria-pressed="true"] { background: #17212b; color: white; border-color: #17212b; }
+    .hint { color: #4c5964; font-size: 15px; }
+    .error { color: #b3261e; font-weight: 600; }
+    .check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+    .check input { width: 24px; min-height: 24px; height: 24px; margin: 0; }
+    #preview { margin-top: 16px; }
+    .top p { margin-top: 2px; color: #4c5964; }
+    .card h2 + p { font-weight: 600; }
+    .stack button { width: 100%; text-align: left; }
+    .stack span { display: block; font-weight: 400; margin-top: 2px; }
+    .stack button.topic { font-weight: 400; line-height: 1.4; }
+    summary { min-height: 48px; padding: 12px 0; font-weight: 600; cursor: pointer; }
+    #home { padding-bottom: 80px; }
+    #home h2 { font-size: 20px; margin-top: 28px; }
+    #home .big { margin-top: 12px; padding: 20px 16px; text-align: left; }
+    #home .big span { display: block; font-weight: 400; margin-top: 2px; }
+    .day { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .day button { width: auto; margin: 0; padding: 12px 16px; }
+    #toast {
+      position: fixed;
+      left: 16px; right: 16px; bottom: 16px;
+      max-width: 448px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: #17212b;
+      color: white;
+      border-radius: 14px;
+    }
+    #toast button { width: auto; margin: 0; padding: 10px 16px; }
+    .row button { margin-top: 16px; padding: 13px; }
+    button.main { background: #17212b; color: white; border-color: #17212b; }
+    button.delete { color: #b3261e; border-color: #b3261e; }
+
+    .label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 18px;
+      margin: 24px 0 8px;
+    }
+
+    .card { padding: 20px; border-radius: 14px; color: white; }
+    .ct {
+      --c: #b3261e;
+      padding: 0;
+      overflow: hidden;
+      color: #17212b;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 8px 22px rgba(23, 33, 43, 0.16);
+    }
+    .ct-head { padding: 18px; color: white; background: var(--c); }
+    .ct-top { display: flex; justify-content: space-between; gap: 14px; }
+    .ct .pill {
+      display: inline-block;
+      padding: 4px 12px;
+      font-weight: 700;
+      color: var(--c);
+      background: white;
+      border-radius: 99px;
+    }
+    .ct h2 { font-size: 34px; line-height: 1.1; margin-top: 12px; }
+    .ct .name { margin-top: 4px; font-weight: 600; line-height: 1.35; }
+    .ct .date {
+      flex: 0 0 78px;
+      align-self: flex-start;
+      padding: 8px 0 10px;
+      text-align: center;
+      color: #17212b;
+      background: white;
+      border-radius: 12px;
+    }
+    .ct .date b { display: block; font-size: 34px; line-height: 1.05; }
+    .ct .time { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin-top: 14px; font-size: 20px; font-weight: 700; }
+    .ct .time span:last-child { font-variant-numeric: tabular-nums; }
+    .ct-body { padding: 14px 18px 18px; border-top: 3px dashed #f3f5f7; }
+    .ct-body strong { color: var(--c); }
+    .ct-body ul { margin-top: 6px; padding-left: 20px; line-height: 1.45; }
+    .ct-body li { margin-top: 4px; }
+    .ct-body li::marker { color: var(--c); }
+    .class { background: #17693c; }
+    .ct[data-type="Lab test"] { --c: #6a3d9a; }
+    .ct[data-type="Lab viva"] { --c: #1f5f99; }
+    .ct[data-type="Project submission"] { --c: #8a4b08; }
+    .classes { background: white; border-radius: 14px; padding: 4px 18px; }
+    .classes div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; line-height: 1.4; }
+    .classes div + div { border-top: 1px solid #dde3e8; }
+    .classes b, .lab b { white-space: nowrap; font-size: 18px; }
+    .lab { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px; color: white; line-height: 1.4; background: #1f5f99; }
+    .lab + .lab { margin-top: 10px; }
+    .lab[data-group="A2"] { background: #9d2f6b; }
+    .lab .group { flex: 0 0 48px; padding: 10px 0; text-align: center; font-size: 20px; font-weight: 700; color: #17212b; background: white; border-radius: 10px; }
+    .lab span:nth-child(2) { flex: 1; min-width: 0; }
+    .lab.none { color: #4c5964; background: #e2e7eb; }
+    #week { margin-top: 24px; }
+    #week summary { font-size: 18px; }
+    .grid { overflow-x: auto; background: white; border: 1px solid #17212b; border-radius: 10px; }
+    .grid table { border-collapse: collapse; width: 700px; table-layout: fixed; text-align: center; }
+    .grid th, .grid td { height: 62px; padding: 0; border: 1px solid #b9c2ca; font-size: 14px; line-height: 1.25; }
+    .grid thead th { height: 44px; font-size: 13px; }
+    .grid tr > :first-child { position: sticky; left: 0; width: 46px; font-size: 17px; background: white; border-right: 2px solid #17212b; }
+    .grid small { display: block; font-size: 12px; font-weight: 400; }
+    .grid .now td { background: #e3f3e9; }
+    .grid .now th { color: white; background: #17693c; }
+    .grid .half { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 31px; padding: 3px 4px; }
+    .grid .half + .half { border-top: 1px solid #b9c2ca; }
+    .grid .half i { font-style: normal; font-size: 12px; font-weight: 700; padding: 1px 6px; color: white; background: #17212b; border-radius: 6px; }
+    .grid .half[data-group="A1"] i { background: #1f5f99; }
+    .grid .half[data-group="A2"] i { background: #9d2f6b; }
+    .grid .half small { display: inline; }
+    #notice, #x-preview { padding: 10px 14px; margin-bottom: 14px; color: white; background: #7a0c12; border-radius: 10px; line-height: 1.4; }
+    #notice p, #x-preview p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-weight: 600; }
+    #notice .text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+    #cr-updates p { white-space: pre-line; overflow-wrap: anywhere; }
+    #notice p + p, #x-preview p + p { margin-top: 6px; }
+    #notice span, #x-preview span { font-size: 14px; font-weight: 400; }
+    .cut strong, .cut b { text-decoration: line-through; }
+    .cut em { font-style: normal; font-weight: 700; color: #b3261e; }
+    .lab.cut { color: #17212b; background: #f6d9d7; }
+    .grid .cut { text-decoration: line-through; color: #b3261e; }
+    #x-preview { margin: 14px 0 0; }
+    #cancel-list .check { padding: 6px 0; font-weight: 400; line-height: 1.4; }
+    #cancel-list .check input { flex: 0 0 24px; }
+    .over { opacity: 0.55; }
+    .slot .row > label:first-child { flex: 1.5; }
+    .slot input { padding: 10px 8px; }
+    .slot { margin-top: 14px; padding: 2px 14px 14px; border: 1px solid #b9c2ca; border-radius: 12px; }
+    .slot button { margin-top: 14px; padding: 12px; }
+    .resources {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 24px;
+      padding: 16px 20px;
+      line-height: 1.45;
+      color: #17212b;
+      background: white;
+      border: 2px solid #17693c;
+      border-radius: 14px;
+      text-decoration: none;
+    }
+    .ct + .ct { margin-top: 14px; }
+    #ct-label { font-size: 24px; }
+    #ct-day { padding: 5px 14px; font-size: 16px; font-weight: 700; color: white; background: #17212b; border-radius: 99px; }
+    #ct-day:empty { display: none; }
+    .label { align-items: center; }
+    .done { background: #e2e7eb; border-radius: 14px; padding: 14px 16px; margin-bottom: 24px; }
+    .done p + p { margin-top: 6px; }
+
+    .card h2 { font-size: 26px; }
+    .card p { margin-top: 6px; line-height: 1.45; }
+    .class .time { font-size: 44px; font-weight: 700; margin: 0; }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .countdown div {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      padding: 10px 0;
+      text-align: center;
+      font-size: 13px;
+    }
+    .countdown b {
+      display: block;
+      font-size: 26px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 24px;
+      padding: 16px;
+      font: inherit;
+      font-weight: 600;
+      color: #17212b;
+      background: white;
+      border: 1px solid #b9c2ca;
+      border-radius: 14px;
+    }
+
+    .item {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+    .item p { margin-top: 4px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <section id="notice" hidden></section>
+
+  <header class="top">
+    <div><h1 id="title">CT and Routine</h1><p id="term-line"></p></div>
+    <button id="sign-btn">CR sign in</button>
+  </header>
+
+  <form id="login" hidden>
+    <h2>CR sign in</h2>
+    <p>Only the 2 CRs need this. Everyone else can see everything without signing in.</p>
+    <label>Email <input type="email" id="email" autocomplete="off" required></label>
+    <label>Password <input type="password" id="password" autocomplete="off" required></label>
+    <p class="error" id="login-error" role="alert"></p>
+    <button class="main">Sign in</button>
+    <p><strong>Demo:</strong> tap one to fill the boxes, then Sign in.</p>
+    <div class="chips" id="demo-logins"></div>
+  </form>
+
+  <section id="home" hidden>
+    <button class="main big" id="add-ct">+ Add a CT, lab or project <span>Course, date, time and syllabus</span></button>
+    <button class="big" id="change-class">Change classes or labs <span>For one day, or every week</span></button>
+
+    <button class="big" id="write-update">Write an update <span>Your own words, shown at the top</span></button>
+    <button class="big delete" id="cancel-class">Cancel a class <span>Shows a red update at the top</span></button>
+
+    <h2>Current term</h2>
+    <select id="term" aria-label="Current term"></select>
+    <p class="hint">Each term keeps its own dates and routine.</p>
+
+    <h2>Upcoming CTs, labs and projects</h2>
+    <div id="cr-cts"></div>
+
+    <h2>Your updates</h2>
+    <div id="cr-updates"></div>
+
+    <h2>Cancelled classes</h2>
+    <div id="cr-cancelled"></div>
+
+    <h2>One-day changes</h2>
+    <div id="cr-changes"></div>
+
+    <h2>Weekly routine</h2>
+    <div id="cr-week"></div>
+
+    <button id="see-student">See what students see</button>
+  </section>
+
+  <form id="ct-form" hidden>
+    <h2 id="ct-form-title"></h2>
+    <label>What is it?</label>
+    <div class="chips" id="type-chips"></div>
+    <label for="f-course">Course</label>
+    <div class="chips stack" id="course-chips"></div>
+    <input id="f-course" placeholder="Or type another course number" list="electives" required>
+    <datalist id="electives"></datalist>
+    <label id="no-box">CT number <input id="f-no" type="number" min="1" required></label>
+    <p class="hint" id="no-hint"></p>
+    <div class="row">
+      <label>Date <input id="f-date" type="date" required></label>
+      <label>Time <input id="f-time" type="time" required></label>
+    </div>
+    <p class="hint" id="same-day"></p>
+    <label><span id="syllabus-label">Syllabus</span> <textarea id="f-syllabus" placeholder="Chapter 3, slides 1 to 40, no proofs" required></textarea></label>
+    <details id="topic-box">
+      <summary>Pick topics from the curriculum</summary>
+      <div class="chips stack" id="topics"></div>
+    </details>
+    <p class="error" id="ct-error" role="alert"></p>
+    <div id="preview"></div>
+    <div class="row">
+      <button type="button" class="cancel">Cancel</button>
+      <button class="main">Save</button>
+    </div>
+  </form>
+
+  <form id="class-form" hidden>
+    <h2>Classes and labs</h2>
+    <div class="chips">
+      <button type="button" id="one-day">Only one day</button>
+      <button type="button" id="every-week">Every week</button>
+    </div>
+    <label id="date-box">Which date? <input id="c-date" type="date" required></label>
+    <label id="day-box">Which day?
+      <select id="c-day">
+        <option value="6">Saturday</option>
+        <option value="0">Sunday</option>
+        <option value="1">Monday</option>
+        <option value="2">Tuesday</option>
+        <option value="3">Wednesday</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="c-off"> No class on this day</label>
+    <div id="class-fields">
+      <div id="slots"></div>
+      <div class="row">
+        <button type="button" id="add-class">+ Class</button>
+        <button type="button" id="add-lab">+ Lab</button>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="cancel">Cancel</button>
+      <button class="main">Save</button>
+    </div>
+  </form>
+
+  <form id="update-form" hidden>
+    <h2>Write an update</h2>
+    <label>Message <textarea id="u-text" maxlength="200" placeholder="Math 215 class will not happen today. Sir is trying to take it on Sunday at 11:00 AM." required></textarea></label>
+    <p class="hint" id="u-count"></p>
+    <label>Show until the end of <input id="u-until" type="date" required></label>
+    <div class="row">
+      <button type="button" class="cancel">Back</button>
+      <button class="main">Save</button>
+    </div>
+  </form>
+
+  <form id="cancel-form" hidden>
+    <h2>Cancel a class</h2>
+    <label>Which date? <input id="x-date" type="date" required></label>
+    <p class="hint">Tick every class that is cancelled.</p>
+    <div id="cancel-list"></div>
+    <label>Extra message (optional) <input id="x-reason" placeholder="Sir is on leave"></label>
+    <p class="hint">Leave it empty and the update is written for you.</p>
+    <div id="x-preview" hidden></div>
+    <div class="row">
+      <button type="button" class="cancel">Back</button>
+      <button class="main">Save</button>
+    </div>
+  </form>
+
+  <div id="toast" role="status" hidden><span id="toast-text"></span><button id="undo">Undo</button></div>
+
+  <main id="student">
+  <section class="chill" id="chill" data-mood="calm">
+    <svg viewBox="0 0 160 172" role="img" aria-label="Mishu the cat, the class mascot">
+<g id="mascot" fill="none" stroke="#3b2430" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<g class="face calm"><path d="M104 152q42 6 36-28" stroke-width="19"/><path d="M104 152q42 6 36-28" stroke="#8a5a44" stroke-width="11"/></g><g class="face happy"><path d="M106 146q36-6 28-44 0-10 10-10" stroke-width="19"/><path d="M106 146q36-6 28-44 0-10 10-10" stroke="#8a5a44" stroke-width="11"/></g><g class="face worried"><path d="M104 154q30 8 44-4" stroke-width="19"/><path d="M104 154q30 8 44-4" stroke="#8a5a44" stroke-width="11"/></g><g class="face panic"><path d="M104 152l12 6 6-10 12 2-2-12 12-3-8-10 9-8-11-6 3-10-13 3-5 16-7 14-10 6z" fill="#8a5a44"/></g><g class="face calm"><path d="M36 58L34 15q14 4 32 20zM124 58l2-43q-14 4-32 20z" fill="#8a5a44"/><path d="M44 42l-1-14 11 8M116 42l1-14-11 8" stroke="#f3a6a6" stroke-width="5"/></g><g class="face happy"><path d="M36 58L34 15q14 4 32 20zM124 58l2-43q-14 4-32 20z" fill="#8a5a44"/><path d="M44 42l-1-14 11 8M116 42l1-14-11 8" stroke="#f3a6a6" stroke-width="5"/></g><g class="face worried"><path d="M34 68L6 58q14-18 42-22zM126 68l28-10q-14-18-42-22z" fill="#8a5a44"/></g><g class="face panic"><path d="M34 68L6 58q14-18 42-22zM126 68l28-10q-14-18-42-22z" fill="#8a5a44"/></g>
+<path d="M54 104q-14 58 4 60h44q18-2 4-60z" fill="#fff1dc"/>
+<path d="M55 164q0-13 11-13t11 13zM83 164q0-13 11-13t11 13z" fill="#8a5a44"/>
+<path d="M58 108q4 24 22 24t22-24" stroke="#1d9a8a" stroke-width="5"/><circle cx="80" cy="138" r="7" fill="#d5dbe0" stroke-width="3"/>
+<path d="M80 28c34 0 52 20 52 44 0 26-22 40-52 40S28 98 28 72c0-24 18-44 52-44z" fill="#fff1dc"/>
+<path d="M80 72c16 0 23 9 23 19s-10 17-23 17-23-7-23-17 7-19 23-19z" fill="#dcae8a" stroke="none"/>
+<path d="M75 84h10l-5 6z" fill="#3b2430" stroke-width="3"/>
+<path d="M36 82l-16-4M36 91l-16 3M124 82l16-4M124 91l16 3" stroke-width="2.5"/>
+<g class="face calm"><path d="M47 70q8 7 16 0M97 70q8 7 16 0M72 95q4 5 8-1 4 6 8 1"/><path d="M60 126q4 12 12 10" stroke-width="19"/><path d="M60 126q4 12 12 10" stroke="#fff1dc" stroke-width="11"/><path d="M100 126q-4 12-12 10" stroke-width="19"/><path d="M100 126q-4 12-12 10" stroke="#fff1dc" stroke-width="11"/><path d="M136 30h11l-11 12h11M150 11h8l-8 9h8" stroke-width="3"/></g><g class="face happy"><path d="M47 73q8-11 16 0M97 73q8-11 16 0"/><path d="M70 94h20q-1 13-10 13T70 94z" fill="#c9455b" stroke-width="3"/><path d="M54 122Q28 116 20 96" stroke-width="19"/><path d="M54 122Q28 116 20 96" stroke="#8a5a44" stroke-width="11"/><path d="M106 122q26-6 34-26" stroke-width="19"/><path d="M106 122q26-6 34-26" stroke="#8a5a44" stroke-width="11"/></g><g class="face worried"><circle cx="55" cy="70" r="9" fill="#3f8fd0" stroke-width="3.5"/><circle cx="105" cy="70" r="9" fill="#3f8fd0" stroke-width="3.5"/><g fill="#3b2430" stroke="none"><circle cx="55" cy="70" r="5.5"/><circle cx="105" cy="70" r="5.5"/></g><g fill="#fff" stroke="none"><circle cx="58" cy="67" r="2.5"/><circle cx="108" cy="67" r="2.5"/></g><path d="M45 55l14-5M115 55l-14-5M72 99q8-7 16 0"/><path d="M130 42q7 10 0 13-7-3 0-13z" fill="#8fd3ff" stroke-width="2.5"/><path d="M58 128q6-10 14-13" stroke-width="19"/><path d="M58 128q6-10 14-13" stroke="#8a5a44" stroke-width="11"/><path d="M102 128q-6-10-14-13" stroke-width="19"/><path d="M102 128q-6-10-14-13" stroke="#8a5a44" stroke-width="11"/></g><g class="face panic"><path d="M66 29l4-13 7 9 5-12 6 12 8-8 1 13" fill="#fff1dc" stroke-width="3.5"/><circle cx="55" cy="70" r="12" fill="#3f8fd0" stroke-width="3.5"/><circle cx="105" cy="70" r="12" fill="#3f8fd0" stroke-width="3.5"/><g fill="#3b2430" stroke="none"><circle cx="55" cy="70" r="3"/><circle cx="105" cy="70" r="3"/></g><g fill="#fff" stroke="none"><circle cx="58" cy="67" r="2.5"/><circle cx="108" cy="67" r="2.5"/></g><ellipse cx="80" cy="99" rx="6" ry="5.5" fill="#c9455b" stroke-width="3"/><path d="M140 26q7 10 0 13-7-3 0-13z" fill="#8fd3ff" stroke-width="2.5"/><path d="M20 26q7 10 0 13-7-3 0-13z" fill="#8fd3ff" stroke-width="2.5"/><path d="M54 124Q18 118 30 90" stroke-width="19"/><path d="M54 124Q18 118 30 90" stroke="#8a5a44" stroke-width="11"/><path d="M106 124q36-6 24-34" stroke-width="19"/><path d="M106 124q36-6 24-34" stroke="#8a5a44" stroke-width="11"/></g>
+</g></svg>
+    <div>
+      <h2 id="chill-title"></h2>
+      <p id="chill-text"></p>
+    </div>
+  </section>
+
+  <section class="done" id="done" hidden></section>
+
+  <p class="label"><strong id="ct-label">CT</strong> <span id="ct-day"></span></p>
+  <div id="ct-cards"></div>
+
+  <p class="label"><strong>Class starts</strong> <span id="class-day"></span></p>
+  <section class="card class">
+    <p class="time" id="class-time"></p>
+    <p id="class-info"></p>
+  </section>
+
+  <div id="classes-box">
+    <p class="label"><strong id="classes-label"></strong></p>
+    <div class="classes" id="classes"></div>
+  </div>
+  <div id="labs-box">
+    <p class="label"><strong id="labs-label"></strong></p>
+    <div id="labs"></div>
+  </div>
+
+  <details id="week" open>
+    <summary>Full class routine</summary>
+    <div class="grid" id="grid" tabindex="0" role="region" aria-label="Full class routine"></div>
+    <p class="hint">Swipe sideways to see the afternoon.</p>
+  </details>
+
+  <a class="resources" href="https://drive.google.com/drive/folders/1j6FqK4fmG98bqiMEmbCm33NW3vKUBu19" target="_blank" rel="noopener">
+    <span><strong>Course details and resources</strong><br>Opens Google Drive</span>
+    <span aria-hidden="true">↗</span>
+  </a>
+
+  <button id="next-btn" aria-expanded="false">Coming up next</button>
+  <div id="next-list" hidden></div>
+
+  </main>
+
+  <script>
+    // ---------- Demo dates (remove when the database is ready) ----------
+    const clock = () => new Date();
+
+    // The next Saturday (6), Sunday (0) ... after today, or some weeks later
+    function demoDay(weekday, weeks, time) {
+      const gap = (weekday - new Date().getDay() + 7) % 7 || 7;
+      return demoDate(gap + weeks * 7, time);
+    }
+
+    function demoDate(daysAhead, time) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+        "-" + String(d.getDate()).padStart(2, "0") + "T" + time;
+    }
+
+    const topicsOf = (no, from, to) => topicList(findCourse(no)).slice(from, to).join("; ");
+
+    // ---------- Curriculum (from the BME course syllabus PDF) ----------
+    const curriculum = {"1-1":[{"no":"Phy 123","name":"Waves and Oscillations, Optics and Thermal Physics","credit":3.0,"type":"Theory","details":"Waves and Oscillations: differential equation of simple harmonic oscillator, total energy, average energy and combination of simple harmonic oscillations, spring mass system, torsional pendulum, two body oscillation, reduced mass, damped oscillation, forced oscillation, resonance, progressive wave, power and intensity of wave, stationary wave, group and phase velocities. Optics: defects of images- spherical aberration, astigmatism, coma, distortion, curvature, chromatic aberration, theories of light, interference of light- Young's double slit experiment, displacement of fringes and its uses, Fresnel bi-prism, interference in thin films, Newton's rings, interferometers, diffraction of light- Fresnel and Fraunhoffer diffraction, diffraction by single slit, diffraction from a circular aperture, resolving power of optical instruments, diffraction at double slit and N-slits, diffraction grating, polarization- production and analysis of polarized light, Brewster's law, Malus law, polarization by double refraction, nicol prism, optical activity, polarimeters. Thermal Physics: principle of temperature measurements- platinum resistance thermometer, thermo-electric thermometer, pyrometer, kinetic theory of gases, Maxwell's distribution of molecular speeds, mean free path, equipartition of energy, Brownian motion, van der Waal's equation of state, first Law of thermodynamics and its application, reversible and irreversible processes, second Law of thermodynamics, Carnot cycle, efficiency of heat engines, Carnot’s theorem, entropy and disorder, thermodynamic functions, Maxwell relations, Clausius-Clapeyron equation, Gibbs phase rule, third Law of thermodynamics."},{"no":"Chem 145","name":"Chemistry - I","credit":3.0,"type":"Theory","details":"Modern concept of atomic structure, Modern periodic table with special reference to group chemistry, Dual nature of electron and modern concept of chemical bond, Properties and molecular structure, Modern concept of acids and bases. Different types of solutions and their compositions, Theories and Properties of dilute solution, Phase rule, phase diagram of monocomponent systems, Thermochemistry, Chemical kinetics, Chemical equilibria, Electric properties of solution and electrochemical cells, Buffer, Colloid, Distribution law."},{"no":"Math 113","name":"Calculus","credit":3.0,"type":"Theory","details":"Differential Calculus: Limits, continuity and differentiability. Successive differentiation of various types of functions. Leibnitz's theorem. Rolle's theorem, Mean value theorem, Taylor's and Maclaurin’s theorems in finite and infinite forms. Expansion of functions. Evaluation of indeterminate forms by L'Hospital's rule. Partial differentiation, Euler's theorem. Tangent and Normal. Subtangent and subnormal in Cartesian and polar coordinates. Determination of maximum and minimum values of functions with applications. Curvature. Asymptotes. Integral Calculus: Integration by the method of substitution. Standard integrals. Integration by successive reduction. Definite integrals, its properties and use in summing series. Walli's formulae. Improper integrals. Beta function and Gamma function. Area under plane curves and area of a region enclosed by two curves in Cartesian and polar coordinates. Volume and surface area of solids of revolution."},{"no":"BME 101","name":"Introduction to Biomedical Engineering","credit":3.0,"type":"Theory","details":"Introduction to Biomedical Engineering and Careers in Biomedical Engineering; Human Biology: Chemical basis of life, Brief introduction to Human anatomy and physiology. Biomechanics: Introduction to Biomechanics: Force, Moments and Couples system; Musculoskeletal systems, Structures: Methods of Joints; Bio-materials and it interaction with tissue; Introduction to present-day medical measurements and relevant imaging and non imaging instruments; Biosensors: sensors for monitoring patients, Non-invasive biosensors for measuring metabolism and biophysical transport; The molecular biology and genetics starting with the chemistry and interactions of the key molecules of life: DNA, RNA, and protein; Computational biology: Algorithms for Biomedical/clinical data analysis for diagnostic, predictive, or prognostic purposes."},{"no":"Hum 189","name":"English","credit":3.0,"type":"Theory","details":"English phonetics: the places and manners of articulation of the english sounds; Vocabulary: techniques of enriching stock of words; English grammar: construction of sentences, common grammatical problems; Reading: techniques and strategies for improving comprehension skills, prose pieces by renowned authors; Writing: developing paragraphs as the building blocks of larger discourses; Business correspondence: importance, classifications & structures; Report: types & layout of reports; Technical writing: research paper, dissertation, thesis, technical proposals, and instruction manual."},{"no":"Phy 102","name":"Physics Sessional - I","credit":1.5,"type":"Sessional","details":"Based on Theory course Phy 123."},{"no":"Chem 146","name":"Inorganic and Physical Chemistry Sessional","credit":1.5,"type":"Sessional","details":"Experiments based on Chem 145. (Determination of equilibrium constant, Kc, Cu2+ estimation, Fe2+ estimation, KD determination, determination of conc. of HCl by Na2CO3, Spectroscopic analysis of Fe2+)."},{"no":"Hum 104","name":"English Skills Sessional","credit":1.5,"type":"Sessional","details":"Grammar: Tense, article, preposition, subject-verb agreement, clause, conditional and sentence structure; Vocabulary building: Correct and precise diction, affixes, level of appropriateness. Colloquial and standard, informal and formal; Developing reading skill: Strategies of reading- skimming, scanning, predicting, inferring; analyzing and interpreting variety of texts; practicing comprehension from literary and nonliterary texts; Developing writing skill: Sentences, sentence variety, generating sentences; clarity and correctness of sentences, linking sentences to form paragraphs, writing paragraphs, essays, reports, formal and informal letters; Listening skill and note taking: Listening to recorded texts and class lectures and learning to take useful notes based on listening; Developing speaking skill: Oral skills including communicative expressions for personal identification, life at home, giving advice and opinion, instruction and directions, requests, complaints, apologies, describing people and places, narrating events."}],"1-2":[{"no":"Phy 167","name":"Electricity and Magnetism, Modern Physics and Mechanics","credit":3.0,"type":"Theory","details":"Electricity and Magnetism: Coulomb's Law, Electric field, Electric flux, Gauss's Law and its application, Electric potential, Electric potential energy, Equipotential surfaces, Capacitors and capacitance, Dielectrics, Charging and discharging of a capacitor, RC and LC circuit, Current and Current density, Ohm's Law, Resistivity and Conductivity, Kirchoff's Law, Magnetic field, Magnetic induction, Magnetic force on a current carrying conductor, Torque on a current carrying loop, Hall effect, Faradays Law of electromagnetic induction, Lenz's Law, Self induction, Mutual induction. Modern Physics: Galilean relativity and Einstein's special theory of relativity; Lorentz transformation equations, Length contraction, Time dilation and mass-energy relation, Photoelectric effect, Compton effect, de Broglie matter waves and its success in explaining Bohr's theory, Pauli's exclusion principle, X-ray production and application , Laser production and application, Constituent of nucleus, Nuclear binding energy, Different types of radioactivity, Radioactive decay Law, Radiation dose, Nuclear reaction: Nuclear fission, Nuclear fusion, Nuclear power plant. Mechanics: Linear momentum of a system of particles, Conservation of linear momentum, Elastic and inelastic collisions, Angular Kinematics, Torque, Rigid Bodies, Moment of Inertia, Angular momentum of a system of particles, Conservation of angular momentum, Introduction to Fluid Mechanics, pressure, measuring pressure, Pascal’s & Einstein’s principle of fluid pressure, viscosity, laminar flow, turbulence, equation of continuity, Bernoulli’s equation, Introduction to Quantum Mechanics, Wave function, Uncertainity principle, Postulates of Quantum Mechanics, Schrödinger time independent equation, Expectation value, Probability, Particle in a zero potential, Calculation of energy."},{"no":"Chem 147","name":"Organic Chemistry","credit":3.0,"type":"Theory","details":"Hydrocarbons and cyclic hydrocarbons and their derivatives: nomenclature, structure, conformational analysis, and reaction mechanism of Alkanes, Alkenes, Dienes and Alkynes. Substitution, elimination reactions, and their competitiveness on Alkyl Halide. Nomenclature, reaction mechanism, and acid base properties of Alcohol, Ether, Epoxide, and Amine. Reaction mechanism of class I (Ester, Carboxylic Acid, Amides) and class II (Aldehydes, and Ketones), carbonyl compounds. Stereochemistry: cis-trans (E, Z) isomerism, chirality, nomenclature of enantiomers, Fischer projection and biological selectivity, diastereomers and meso compounds, racemic mixture. Aromatic: aromaticity, nomenclature of aromatic compounds, and reaction mechanism of Benzenes and substituted Benzenes. Spectroscopy: IR Spectroscopy, NMR Spectroscopy (1H and 13C) spectroscopy and their application."},{"no":"Math 115","name":"Complex Variable and Vector Calculus","credit":3.0,"type":"Theory","details":"Complex Variable: Complex number system. General functions of a complex variable. Limits and continuity of functions of complex variables and related theorems. Complex differentiation and the Cauchy-Riemann equations. Infinite series & their convergence. Line integral of complex functions. Cauchy's integral formula. Liouville's theorem. Taylor's and Laurent's theorem. Singular points. Residue, Cauchy's residue theorem. Vector Calculus: Differentiation and integration of vectors together with elementary applications. Line, surface and volume integrals. Gradient of a scalar function, divergence and curl of a vector function. Integral forms of gradient, divergence and curl. Gauss's divergence theorem, Stokes’ theorem and Green's theorem for the plane."},{"no":"EEE 171","name":"Electrical Circuits","credit":3.0,"type":"Theory","details":"DC Circuits: basic elements of electric circuits, description and applications of laws, methods and theorems for DC circuit analysis; AC circuits: waves and parameters, average and rms values, instantaneous and phasor response of elements to single-phase sinusoidal excitation; Transient response: capacitive and inductive circuits with DC and AC inputs; Filter circuits: resonance and tuned circuits, basic passive filters; Balanced 3-phase systems: voltage, current and power; Magnetic circuits: magnetic coupling and principle of transformer action."},{"no":"BME 103","name":"Introduction to Living Cells and Human Anatomy","credit":3.0,"type":"Theory","details":"Structure of the Cells; prokaryote vs. eukaryote, their function; Sub-cellular organells and their structures; Different cell types and their roles in physiology; Cell’s response to their environment; Function of cell organelles and cell membrane. Lower limb: Bones of lower limb; thigh; leg; Sole of foot Joints; Venous and lymphatic drainage; Arches of foot. Abdomen: Introduction to abdomen; Abdominal part : stomach; Small and large intestine; Large blood vessel of gut; Extrahepatic billiary apparatus; Spleen, Pancrease and liver; Kidney and ureter; Diaphragm; Posterior abdominal wall; Suprarenal gland and chromaffin system; Perineum; Urinary bladder and urethra; Boundary and contents of pelvis; Female and Male reproductive organ; Rectum and anal canal; Wall of pelvis. Upper limb: Bones of upper limb; Pectoral region; Axilla; Back; Cutaneous nerves, superficial veins and lymphatic drainage; Scapular region; Arm; Forearm and hand; Joints of upper limb. Thorax: Bones and joints of thorax, wall of thorax, thoracic cavity and pleurae; Lungs; 11 Mediastinum; Pericardium and heart; Superior vena cava, aorta and pulmonary trunk; Trachea, oesophagus and thoracic duct. Head and neck: Osteology head and neck; Scalp, temple and face; Side of neck; Back of neck; Contents of vertebral canal; Cranial cavity; Contents of orbit; Anterior triangle of neck; Parotid region; Temporal and infratemporal region; Submadibular region; Deep structure in neck; Prevertebral region; Mouth and pharynx; Nose and paranasal sinuses; Larynx; Ear; Eye ball. Brain: Introduction; Meaning of the brain and spinal cord; Spinal cord; Cranial nerves; Brainstem; Cerebellum; ventricle and limbic system; Neural pathways and reticular formation."},{"no":"Phy 152","name":"Physics Sessional - II","credit":1.5,"type":"Sessional","details":"Based on Theory course Phy 167"},{"no":"Chem 148","name":"Organic Chemistry Sessional","credit":1.5,"type":"Sessional","details":"Synthesis of organic compound and its purification, identification by TLC, Elemental analysis by Lassaigne test, Functional group test, Analysis of spectra (IR, NMR) of synthesized compound."},{"no":"EEE 172","name":"Electrical Circuits Sessional","credit":1.5,"type":"Sessional","details":"Experiments based on EEE 171"},{"no":"BME 150","name":"Computer Aided Design in Biomedical Engineering Sessional","credit":1.5,"type":"Sessional","details":"Designing Biomedical systems using different commercial software packages."}],"2-1":[{"no":"BME 201","name":"Biomechanics","credit":3.0,"type":"Theory","details":"Terminology of movement: reference planes and directions; Principles of equilibrium: forces, moments and couples, equations of static equilibrium; Simple machine: levers and pulleys; Body segment and mass; Center of gravity; Basic statics and movements at specific joints; Linear and angular kinetics and kinematics: kinetic equations of motion, rotations, moment of inertia, radius of gyration, parallel axis theorem; Impulse and momentum; Terrestrial locomotion: jump, kinetics and kinematics of gait cycle; Applications of human motion analysis; Mechanics of deformable bodies: simple stress and strain, Hooke's law, stress- strain diagram, multiaxial deformation and stress analyses, combined stresses, mechanical properties of biological tissues, viscoelasticity; Measurement of mechanical properties of cells; Models of cellular biomechanical behaviour; Skeletal muscle morphology; Muscles constitutive modeling; Muscle and bone interactions; Bone composition, structure and biomechanical properties; Bone fracture and failure mechanics."},{"no":"EEE 273","name":"Basic Electronic Devices and Circuits","credit":3.0,"type":"Theory","details":"Introduction to semiconductors. Semiconductor diode: p-type and n-type semiconductors, diode characteristics. Diode applications: half and full wave rectifiers, clipping and clamping circuits, Zener diode and regulated power supply. Bipolar junction Transistor: principle of operation, I-V characteristics, transistor circuit configurations (CE, CB, CC), BJT biasing, load lines, BJTs at low frequencies, hybrid model, h parameters, simplified hybrid model, small signal analysis of single and multi-stage amplifiers, frequency response of BJT amplifier. Field effect transistors: principle of operation of JFET and MOSFET, depletion and enhancement type NMOS and PMOS, biasing of FETs, low and high frequency models of FETs, switching circuits using FETs, introduction to CMOS. Operational amplifiers: gain, input and output impedances, linear applications, active filters."},{"no":"Math 213","name":"Differential Equations","credit":3.0,"type":"Theory","details":"Ordinary Differential Equations: Formation of differential equations. Solution of first order differential equations by various methods. Solution of general linear equations of second and higher order with constant coefficients. Solution of homogeneous linear equations. Solution of differential equations of the higher order when dependent and independent variables are absent. Solution of differential equations by the method based on factorization of operators. Frobenius method. Partial Differential Equations: Formation of partial differential equations. Solutions of linear and nonlinear partial differential equations of first order. Linear equations of higher order. Equations of the second order with variable coefficients. Wave equations. Particular solutions with boundary and initial conditions."},{"no":"CSE 281","name":"Computer Programming","credit":3.0,"type":"Theory","details":"Introduction to digital computers; Programming languages, algorithms and flow charts; Structured Programming using C: Variables and constants, operators, expressions, control statements, functions, arrays, pointers, structure unions, user defined data types, input-output and files; Object-oriented Programming using C++: introduction; classes and objects; polyorphism; function and operator overloading; inheritance."},{"no":"BME 203","name":"Human Physiology","credit":3.0,"type":"Theory","details":"Introduction to physiology: integrative science of physiology, homeostasis; Endocrine system: hormones, classification of hormones, control of hormone release; Central nervous system: organization of the nervous system spinal cord, brain; Sensory physiology: general properties of sensory systems, somatic senses, chemoreception: smell and taste, hearing, vision; Efferent motor control: autonomic, somatic; Muscles: skeletal muscle, mechanics of movement, smooth muscle, cardiac muscle; Cardiovascular system: overview, pressure, volume, flow, resistance, cardiac muscle and the heart, heart as a pump; Blood flow and control of blood pressure: blood vessels, blood pressure, regulation of cardiovascular function, exchange at the capillaries; Blood: plasma and the cellular elements of blood, blood cell production, red blood cell, platelets, hemostasis and coagulation; Respiratory system: gas laws, ventilation; gas exchange, regulation of ventilation; Renal system: function of kidneys, kidney function, fluid and electrolyte balance, Digestive system: digestive function and processes, regulation of GI function, Integrated function of cephalic, gastric and intestinal."},{"no":"CSE 282","name":"Computer Programming Sessional","credit":1.5,"type":"Sessional","details":"This course consists of two parts. In the first part, students will perform experiments to verify practically the theories and concepts learned in CSE 281 In the second part, students will learn program design."},{"no":"BME 204","name":"Human Physiology Sessional","credit":1.5,"type":"Sessional","details":"Sessional based on BME 203."},{"no":"EEE 274","name":"Basic Electronic Devices and Circuits Sessional","credit":1.5,"type":"Sessional","details":"Experiments based on EEE 273."},{"no":"BME 202","name":"Biomechanics Sessional","credit":0.75,"type":"Sessional","details":"Computational solid mechanics for biomedical problems; Simulations of musculoskeletal structure and movement; Gait force analysis using force plate data; Testing of living tissue properties and functions; Lab Project: based on simulation/ experiment."}],"2-2":[{"no":"BME 211","name":"Bioelectricity","credit":3.0,"type":"Theory","details":"Introduction to Bioelectricity and Excitable Cells; Bioelectric potentials and currents: ionic composition of excitable cells, Nernst-Planck equation, membrane structure, Nernst potential, parallel-conductance model; Membrane channels: channel structure, biophysical methods for measuring channel properties, macroscopic channel kinetics, channel statistics, introduction to the Hodgkin-Huxley membrane model; Action potentials: observing action potentials, nonlinear membrane behavior, origin of action potential, resting and peak voltages, voltage and space clamp, Hodgkin-Huxley equations, simulation of membrane action potential, action potential characteristics, active transport, calcium channels and \"other\" membrane models; Impulse propagation: core-conductor model, cable equations, local circuit currents during propagation, mathematics of propagating action potentials, propagation velocity constraint for uniform fiber, propagation in myelinated nerve fibers; Electrical stimulation of excitable tissue: linear (subthreshold) response of a single spherical cells, linear (subthreshold) response of a cylindrical fiber; Cardiac electrophysiology: electrical nature of intercellular communication, source models, ECG measurement and analysis; The Neuromuscular junction: structure of the neuromuscular junction, evidence for the quantal nature of transmitter release, Poisson statistics for transmitter release, the effect of Ca2+ and Mg2+ on transmitter release, post-junctional response to transmitter; Skeletal muscle: muscle structure, muscle contraction, structure of the myofibril, sliding filament theory, Excitation-contraction, EMG measurement and analysis; Neural electrophysiology: structure of the nervous system, sensory transducers and neurons, neural synapses, excitation and inhibition, neural coding and computation, EEG measurement and analysis, brain-computer interfaces; Functional electrical stimulation: electrodes and electrode-tissue behavior, nerve excitation; Recent advancements in Bioelectricity."},{"no":"BME 205","name":"Biofluid Mechanics and Heat Transfer","credit":3.0,"type":"Theory","details":"Concept of fluid continuum; Forces acting on a fluid; Properties of fluids; Surface tension; Statics of fluids; Manometers; Forces on submerged surfaces; Fluids in motion: concept of shear stress and classification of fluids, fluid flow in closed conduits, laminar and turbulent flow, friction factor, dynamic similarity, dimensionless numbers, viscoelastic and viscoplastic property; Control volume analysis: mass and momentum balance, continuity and momentum equations; Bernoulli’s principle; Newton’s law of viscosity; Navier-Stokes equations; Poiseuille flow; Pulsatile flow in rigid and elastic tube; Basic Hemodynamics: hematology and blood rheology; Compliance, inertance and resistance in blood vessels; Multiphase flow; Micro and macrocirculation: Fahreus-Lindqvist effect, hemodynamics in vascular diseases; Respiratory flow: pressure-volume relationship; Assistive and implantable devices; Basic modes of heat transfer; Heat Transfer in Biological Systems; Thermal regulation of human body; Thermal injury; Therapeutic applications of bioheat transfer; Different approaches in bioheat transfer modeling."},{"no":"CSE 283","name":"Digital Techniques","credit":3.0,"type":"Theory","details":"Digital Logic Design: Boolean algebra, logic gates and their truth tables, canonical forms, combinational logic circuits; Arithmetic and data handling logic circuits, decoders and encoders, multiplexers and demultiplexers; Flip-flops, Counters, Registers; Sequential logic circuits. Digital Electronics: Diode logic gates, transistor gates, MOS gates; Logic Families: TTL, ECL, IIL and CMOS logic with operation details; Electronic circuits for flip-flops; A/D and D/A converters with applications; Timing circuits."},{"no":"Math 215","name":"Linear Algebra","credit":3.0,"type":"Theory","details":"Definition of matrices. Algebra of matrices. Transpose of a matrix and inverse of a matrix. Factorization, Determinants. Quadratic forms. Matrix polynomials. Eigenvalues and eigenvectors. Diagonalization. Introduction to systems of linear equations. Gaussian elimination. Euclidean n-space. Linear transformations from IRn to IRm. Properties of' linear transformations from IRn to IRm. Real vector spaces and subspaces. Basis and Dimension. Row space, column space and null space. Rank and Nullity. Inner products. Angle and orthogonality in inner product spaces. Orthogonal basis: Gram-Schmidt process and QR-Decomposition. Linear transformations: Kernel and Range. Application to Computed Tomography."},{"no":"BME 207","name":"Biomaterials","credit":3.0,"type":"Theory","details":"Introduction to biomaterials: structure and properties of metals, polymers (natural and synthetic), ceramics and glasses, composites.; Machining of biocompatible materials: conventional and non-conventional machining; Fabrication methods: additive manufacturing, spinning, particle synthesis, hydrogel. Characterization techniques: scanning electron microscopy, transmission electron microscopy, fourier transform infrared spectroscopy (FTIR), x-ray diffraction (XRD), energy dispersive x-ray spectroscopy (EDS), tensile testing, thermal analysis; Biocompatibility: biomaterials-tissue interaction, wound healing and foreign-body response, blood clotting and blood-biomaterial interaction, protein-biomaterial interaction; Applications of biomaterials."},{"no":"BME 210","name":"Numerical Techniques Sessional","credit":0.75,"type":"Sessional","details":"Laboratory on numerical techniques using computer solutions of differentiation and integration problems, solving a system of linear equations, curve fitting, Numerical solution of linear and nonlinear ordinary differential equations: Runge- Kutta method; Numerical solution of partial differential equations: finite difference method; Optimization."},{"no":"BME 206","name":"Biofluid Mechanics and Heat Transfer Sessional","credit":1.5,"type":"Sessional","details":"Experiments based on BME 205."},{"no":"CSE 284","name":"Digital Techniques Sessional","credit":1.5,"type":"Sessional","details":"Experiments based on CSE 283."},{"no":"BME 208","name":"Biomaterials Sessional","credit":1.5,"type":"Sessional","details":"Experiments based on BME 207."}],"3-1":[{"no":"BME 309","name":"Quantitative Physiology","credit":3.0,"type":"Theory","details":"Introduction to physiology; The action potential; Skeletal muscles dynamic response; Cardiovascular system: review and pathophysiology, the cardiac function curve, hemodynamics, microcirculation and solute exchange, perfusion regulation, cardiac output and venous return, arterial pressure regulation; Respiratory system: review and pathophysiology, lung mechanics, lung volumes and airway resistance, gas exchanges in the lungs, oxygen and carbon dioxide transport, bicarbonate buffer system, respiratory compensation; Renal system: review and pathophysiology, body fluid compartments, kidney function, glomerular filtration, tubular reabsorption and secretion, fluid and electrolyte balance, renal component of acid-base balance; Endocrine system: review and pathophysiology, general principles of endocrinology, control of blood glucose."},{"no":"BME 303","name":"Biomedical Instrumentation and Measurements","credit":3.0,"type":"Theory","details":"Basic concepts of medical instrumentation: principles and properties of a medical instrumentation and measurement system; Basic sensors and principles: biophysical parameters, transducers; Biopotential electrodes and amplifiers: polarization, circuit models, interface between skin and electrodes, motion artifacts techniques, grounding, shielding; Body surface potential: EOG, electroretinogram, electrocochleogram; Biosensors: ion selective and immunologically sensitive field effect transistors, non-invasive blood gas monitoring, electronic noses; Cardiovascular measurements: photoplethysmography, arrhythmia monitor, QRS detection techniques, exercise stress testing, cardiotocograph, methods of monitoring fetal heart rate and labour activity; Measurement of respiratory volumes and flow: impedance pneumography; Measurement of pressure, flow and volume of blood: direct measurements and analysis of blood pressure, measurement of system response, bandwidth requirement for measurement, PCG, tonometry, indicator dilution method, electromagnetic flowmeters, ultrasonic flowmeters, thermal convection velocity sensors; Therapeutic and prosthetic devices: ventilator, inhaler, defibrillator, pacemaker, neural simulator, respirator, heart lung machine; Clinical laboratory instrumentation: electrophoresis, hematology; Electrical safety: physiological effects of electricity, macro and micro shock hazards, electrical safety codes and standards, protection for power distribution and equipment design."},{"no":"CSE 391","name":"Embedded Systems and Interfacing","credit":3.0,"type":"Theory","details":"Introduction to embedded systems with applications: Overview of the design flow, Embedded system specification and modeling; Introduction to embedded processors and microcontrollers: types of processors, architecture, addressing modes, instruction sets, interrupts, parallelism; Memory architectures: memory technologies, memory hierarchy, memory models; memory interface; Bus interface; I/O hardware and interface; Integrating microcontrollers with interfacing chips; Programmable peripheral interfacing chip with interface to A/D and D/A converter; Programmable interrupt controller, DMA controller; Sensor and Actuators: models of sensors and actuators, common sensors, actuators; Interfacing to the external world through sensors and actuators."},{"no":"BME 311","name":"Biomedical Signals and Systems","credit":3.0,"type":"Theory","details":"Basic concepts of BioSignal: BioSignals and their non-deterministic properties, models of biomedical systems, Representation of signals: basic operation on signals, elementary signals, representation of signals using impulse function, Properties of Linear Time-Invariant (LTI) systems: linearity, causality, time invariance, memory, stability, invertibility, Time-domain analysis of LTI systems: differential equations- system representation, the order of the system, solution techniques, zero state and zero input response, system properties, impulse response- convolution integral, determination of system properties, State variable: basic concept, state equation and time domain solution; Models of physiological systems: model of blood flow, fluid, mechanical and electrical system analog, the electrical model of the coronary circulation; Frequency domain analysis of LTI systems: Fourier series- properties, harmonic representation, system response, the frequency response of LTI systems, Fourier transformation- properties, system transfer function, system response, distortion-less systems; Applications of time and frequency domain analyses: solution of analog electrical and mechanical systems, amplitude modulation and demodulation, time-division and frequency-division multiplexing; Laplace transformation: properties, inverse transform, solution of system equations, system transfer function, system stability, and frequency response and application; Filter Design: analog filter design methods for biomedical instrumentation."},{"no":"Math 313","name":"Probability and Statistics","credit":3.0,"type":"Theory","details":"Measures of central tendency and variation, Chebychev’s theorem, z-scores, Frequency distribution, Graphical representation of data including stem, Leaf and Box Plot, Skewness, Kurtosis. Probability theory: Rules of probability, Conditional probability, Bayes’s Theorem, Counting techniques. Random Variable: Concept of random variable, Discrete and Continuous random variable, variance of random variable and their properties. Discrete and Continuous Probability Distributions: Binomial, Multinomial, Negative binomial, Normal, Poisson, Exponential, Uniform, Gamma distribution. Sampling Theory: Sampling distribution of mean, and Sampling procedures. Regression and Correlation: ANOVA. Statistical Inference: Estimation of parameters. Hypothesis Testing: z-test, t-test and Goodness of fit."},{"no":"BME 300","name":"Biomedical Engineering Design - I","credit":1.5,"type":"Sessional","details":"Integrated design of medical devices following related design considerations, prototyping and demonstration."},{"no":"BME 304","name":"Biomedical Instrumentation and Measurements Sessional","credit":1.5,"type":"Sessional","details":"Sessional based on BME 303."},{"no":"CSE 392","name":"Embedded Systems and Interfacing Sessional","credit":1.5,"type":"Sessional","details":"Sessional based on CSE 391."},{"no":"BME 310","name":"Communicating Protocols for Biomedical Instruments Sessional","credit":1.5,"type":"Sessional","details":"Sessional based on the protocols used in the state-of-the-art Biomedical instruments."}],"3-2":[{"no":"BME 317","name":"Biochemistry for Biomedical Engineers","credit":3.0,"type":"Theory","details":"Proteins: amino acid sequences, primary, secondary, tertiary and quaternary structure; classification of proteins; Enzyme kinetics: mechanism and regulation; Bioenergetics: the role of ATP, biological oxidation, respiratory chain, phosphorylation; Carbohydrates metabolism: citric acid cycle, glycolysis, oxidation of pyruvate, gluconeogenesis and the control of blood glucose, glycogen metabolism; Lipid metabolism: dietary lipid metabolism, fatty acid metabolism, triacylglycerol metabolism, ketone body metabolism, cholesterol metabolism, lipoprotein metabolism, steroid metabolism; Protein and amino acid metabolism: nitrogen disposal, degradation and synthesis, conversion to specialized products; Heme metabolism; Integration of metabolism: metabolism effect of insulin and glucagon, the fed-fast cycle, diabetes mellitus, obesity; Special topics: nutrition, vitamins and minerals, free radicals and antioxidants, metabolism of xenobiotics; Clinical biochemistry."},{"no":"BME 305","name":"Biomedical Control Systems","credit":3.0,"type":"Theory","details":"Introduction to modeling: what is a model and why model, modeling physical systems; Multi-scale organization of living organisms: cell to organ homeostasis; Examples of biomedical control systems: physiological systems and medical robotics; Tools for modeling physical systems: review of linear systems, laplace transform, Fourier series and Fourier transform, system response in the time and frequency domains, transfer function, open loop control, feedback control, stability of systems, steady state and transient analysis, design of control systems, design of PID controllers; Modeling of cardiovascular systems: blood pressure and flow, vascular impedance, lumped parameter models, Windkessel model of circulation, cardiac mechanics; Modeling of endocrine system: enzymes and hormones, Michaelis-Menten enzyme kinetics, examples of endocrine control- glucose insulin system, thyroid hormone system; Modeling of nervous system; Modeling of respiratory system: respiratory mechanics, lung models; Modeling of musculoskeletal system: Hill model of muscle contraction, muscle stretch reflex; Modeling complex physiological systems: regulation of cardiac output- Starling’s law, pressure volume curves, coupled model of cardiopulmonary system, blood pressure regulation- baroreceptor reflex, kidney for blood pressure regulation, blood glucose regulation- insulin control of glucose, glucose utilization in muscle; Applications to medical robotics: prostheses and artificial limbs, orthotic devices and exoskeleton, robot assisted surgery, haptic technology, soft robotics."},{"no":"BME 307","name":"Biomedical Transport Fundamentals","credit":3.0,"type":"Theory","details":"Introduction to mass, momentum and heat transport in living systems; Conservation relations: mass, momentum and energy balance; Navier- Stokes equation; Passive scalar transport; Dimensional analysis and scaling; Low reynolds number flow; Integral form of the conservation equations; Boundary layer theory; Peristaltic pumping; Flow in circulation and tissues; Basic molecular mechanics of fluid and electrolyte transport across cell membranes and epithelia; Mass transfer and metabolism in organs and tissues; Microscopic and macroscopic mass balances; Diffusion: mass transfer between fluids, membrane and pores; Mass transfer coefficient; Blood-tissue transport of solutes in the microcirculation; Reaction and enzyme kinetics; Mass transfer in kidney dialysis; Compartmental models for pharmacokinetic analyses; Analysis of blood oxygenators; Heat transport: unsteady state heat transfer, heat transport by convection; Theoretical determination of thermal properties for biomaterials."},{"no":"EEE 375","name":"Digital Signal Processing","credit":3.0,"type":"Theory","details":"Introduction to digital signal processing; Sampling and signal reconstruction; Analysis of discrete-time systems in the time domain: impulse response model, difference equation model; Correlation of signals with biomedical applications; Z-transform and analysis of LTI systems; Frequency analysis of discrete-time signals: discrete Fourier series and discrete-time Fourier transform (DTFT); Frequency analysis of LTI systems; Discrete Fourier transform (DFT) and fast Fourier transform (FFT); Calculation of spectrum of biomedical signals; Digital filter design: linear phase filters, specifications, design using window, optimal methods; IIR filters specifications: design using impulse invariant, bi-linear z-transformation, least-square methods."},{"no":"BME 313","name":"Molecular Biology and Immunology","credit":3.0,"type":"Theory","details":"DNA and chromosomes: structure, regulation, DNA replication, repair and recombination from DNA to protein, control of gene expression; Modern recombinant DNA technology: manipulating and analyzing DNA molecules, DNA cloning in bacteria, DNA cloning by PCR, exploring and exploiting gene function; Membrane structure: the lipid bilayer, membrane proteins; Transport across cell membranes: transporters, ion channel, nerve cell signaling, intracellular compartments and protein transport; Cell signaling: general principles, G-protein-coupled receptors, enzyme-coupled receptors; Introduction to the immune system: properties and overview of immune responses, innate immunity, cells and tissue of the adaptive immune system; Recognition of antigens: antibodies and antigens, major histocompatibility complex, antigen processing and presentation to T lymphocytes, maturation, activation and regulation of lymphocytes; Effector mechanism: cytokines, effector mechanism for cell-mediated and humoral immunity."},{"no":"BME 350","name":"Biomedical Engineering Design - II","credit":1.5,"type":"Sessional","details":"Hands-on experience in integrated medical device innovation cycle including clinical needs finding, concept generation and design, implementation, bench-top testing and clinical feasibility study."},{"no":"BME 306","name":"Biomedical Control Systems Sessional","credit":1.5,"type":"Sessional","details":"Sessional based on BME 305."},{"no":"EEE 376","name":"Digital Signal Processing Sessional","credit":1.5,"type":"Sessional","details":"Sessional based on EEE 375."},{"no":"BME 320","name":"Industrial Attachment","credit":1.0,"type":"Sessional","details":"The student will be placed in an organization where s/he will gain practical hands-on training on certain topics of BME. The organization will be in the medical equipment manufacturing / assembling industry, hospital, clinic, and so on. The student will be evaluated by the course teacher based on evaluation and feedback of the attached organization."}],"4-1":[{"no":"Hum 245","name":"Sociology","credit":3.0,"type":"Theory","details":"Introduction: Society; Science and Technology an Overview; Scientific Study of Society; Social Elements; Society, Community, Association and Institution; Mode of Production and Society; Industrial Revolution, Development of Capitalism. Culture and Socialization: Culture; Elements of Culture; Technology and Culture; Cultural Lag; Socialization and Personality; Family; Crime and Deviance; Social Control. Technology, Society and Development: Industrialization and Development; Development and Dependency Theory; Sustainable Development; Development and Foreign Borrowing; Technology Transfer and Globalization, Modernity and Environment; Problem and Prospects. Pre-Industrial, Industrial and Post-Industrial Society: Common Features of Industrial Society; Development and Types of Social Inequality in Industrial Society; Poverty, Technology and Society; Social Stratification and Social Mobility; Rural Vs Urban Life; Evaluation of City Life; Population and Society: Society and Population; Fertility, Mortality and Migration; Science, Technology and Human Migration; Theories of Population Growth -Demographic Transition Theory; Malthusian Population Theory; Optimum population Theory; Population Policy."},{"no":"Hum 441","name":"Engineering Economics","credit":3.0,"type":"Theory","details":"Economics and engineering; Microeconomics and macroeconomics; Theory of demand and supply and their elasticities; Demand estimation; Price determination; Indifference curve technique; Theory of production; Theory of cost and cost estimation; Market structure; National income accounting; Depreciation; Circular flow of income and expenditure; Major Macroeconomic policy issues; inflation, unemployment, economic growth and balance of payments accounts; Cost-benefit analysis; Payback period; Net present value (NPV); Internal rate of return (IRR); Economic feasibility of engineering undertakings; Development economics."},{"no":"BME 403","name":"Medical Imaging","credit":3.0,"type":"Theory","details":"Introduction to medical imaging: medical imaging modalities, medical imaging before x-rays; Hippocratic thermography; Dissection; Laparoscopy; X-radiography; Computed tomography (CT): evolution of CT scanner design, image reconstruction algorithms, filtered back-projection method, iterative method, low dose computed tomography; Ultrasound, Sonar and other early applications of acoustics: basic principles of ultrasound imaging, evolution of ultrasound technology and clinical applications; Magnetic resonance imaging: early use of nuclear magnetic resonance (NMR) spectroscopy, principles of NMR and MRI, evolution of magnetic resonance imaging (MRI) technology and clinical applications, development and applications of functional MRI; Nuclear imaging."},{"no":"Hum 415","name":"Professional Ethics","credit":3.0,"type":"Theory","details":"Definition and scope of Ethics; Different branches of Ethics; Social change and the emergence of new technologies; Public health and public safety; Human qualities of an engineer; Applied ethics in engineering: ethical Issues in design and manufacturing, risk analysis, cost-benefit analysis, resources allocation; Ethical expectations: professional restrictions and professional responsibility; Responsibilities of biomedical engineer; Obligation of an engineer to the clients, Rights of engineers; History and development of engineering ethics; Institutionalization of ethical conduct: the ethics of engineering organizations, professional codes of ethics, negligence; Inter professional relationship; Conflicts of interests; Medical ethics; Ethical conflicts; Bioethical principles; The patient-physician relationship; Autonomy and privacy of patients; Professional conduct and confidentiality; Truth telling; The Hippocratic Oath; Biotechnologies: reproductive techniques, genetic engineering, clinical trials, abortion, genetic testing issues, humane experiment, euthanasia; Protection of human and animal subjects."},{"no":"BME 404","name":"Medical Imaging Sessional","credit":1.5,"type":"Sessional","details":"Experiments based on BME 403."},{"no":"BME 400","name":"Project and Thesis","credit":3.0,"type":"Sessional","details":""}],"4-2":[{"no":"BME 405","name":"Healthcare System Management","credit":3.0,"type":"Theory","details":"Introduction on Leadership in Healthcare, Dealing with Hybrid roles in Healthcare Management, The influence of Professional Habitus on Healthcare Leadership, Healthcare organizations. Introduction to the codes, standards, ethical issues and regulations governing Healthcare Technology practices; Implications of Safe Medical Device Act (SMDA); Impact of regulatory agencies' (SFDA, JC, etc) requirements on the operations of the Healthcare Technology Management (HTM) program; Development of related policies and procedures govern activities such as the selection, planning, and acquisition of medical devices for their safe use; Patient Safety and Privacy; Safety programs; Infection control; Types of Contracts and Contract negotiation; Development and operation of a Healthcare Technology Management/Clinical Engineering Department in a Hospital."},{"no":"BME 447","name":"Clinical Engineering","credit":3.0,"type":"Theory","details":"Clinical Engineering: major aspects of clinical engineering; The role of clinical engineers in hospital: clinical engineering activities, patient focused engineering; Clinical measurements; Medical devices and their working principles: external defibrillators, anesthesia machines, EKG/ECG, patient monitors, nebulizers, spirometer, electrosurgical devices, mechanical ventilation; Mobility and wheelchair assessment; Mechanical and electromechanical devices: prosthetics, orthotics, arm supports; Medical engineering design: regulations, quality assurance, safety and risk management; Clinical ethics; Management of medical equipment."},{"no":"BME 400","name":"Project and Thesis","credit":3.0,"type":"Sessional","details":""}],"electives":[{"no":"BME 409","name":"Tissue Engineering and Regenerative Medicine","credit":3.0,"type":"Theory","details":"Fundamentals of tissue engineering; Cells: cell culture basics, primary cells, cell lines; Stem cells: different types of stem cells, potency of stem cells, iPSC, stem cell based therapy; Scaffolds: ECM, dECM, synthetic scaffolds/ECM, scaffolds manufacturing technology, cell encapsulation, organ printing; In vitro control of tissue development: bioreactors, growth factors, mechanical cues; Lab-on-a-chip; Tissue engineering of different tissue systems: cardiovascular, skin, bone, liver; Regenerative medicine; Clinical translation."},{"no":"BME 411","name":"BioMEMS","credit":3.0,"type":"Theory","details":"Introduction to BioMEMS: sensors-actuator mechanisms for BioMEMS, biocompatibility, reliability and regulatory considerations, silicon microfabrication, soft fabrication and polymers, micropatterning of substrates and cell, surface modification; Microfluidics: transport process, electrokinetic phenomena, microvalves, micromixers, and micropumps; Micro-total-analysis systems (µTAS): lab-on-a-chip, capillary electrophoresis array, cell, molecule and particle handling, microspheres and cell-based bioassays, MEMS for in vivo sensing and electrical impedance spectroscopy for noninvasive measurement of cells, MEMS ultrasonic transducers; BioMEMS for drug delivery and tissue engineering: cell culture microdevices for tissue engineering, micro-scaffolding, drug delivery applications; Genomics and DNA microarrays: introduction to genomics, polymerase chain reaction, gene expression profiling, DNA microarrays, pharmacogenomics; Emerging applications of BioMEMS: implantable neuroprobes, ocular implants, minimally invasive surgery, endoscopy, ophthalmology, cardiovascular and dermabrasion applications, etc."},{"no":"BME 413","name":"BioMicro and Nanotechnology","credit":3.0,"type":"Theory","details":"Introduction: nano-dimension and paradigm shift, definitions, background, current practice and its multidisciplinary concepts, advances in technology from microelectronics to single electronics; Nanofabrication and characterization: nanoscale lithography, non-lithography-based vs lithography-based manufacturing, etch processes-wet etching and dry etching, chemical vapor deposition- APCVD, SACVD, LPCVD, UHCVD, PECVD, MOCVD, ALD, physical vapor deposition- thermal evaporation, sputtering, thermoforming, Micromolding Techniques- LIGA, scanning probe microscopy, atomic force microscopy, scanning electron microscopy, transmission electron microscopy; Structural and functional principal of bionanotechnology: self-assembled monolayers, self-assembled bottom-up approaches of nanomaterial growth and top-down paradigm, scaling laws, energetics, chemical transformation, regulation, biomimetic nanostructures, biomolecular motors, micro-actuators, powers and brains in miniature devices; Biomolecular design: intermolecular interaction and molecular recognition, protein folding, recombinant DNA technology, monoclonal antibodies and molecular modeling, gene editing- CRISPR; Current trends and future perspectives."},{"no":"BME 415","name":"Bionanomaterials","credit":3.0,"type":"Theory","details":"Introduction: biomedical applications of post CMOS devices, required material properties and its multidisciplinary concepts; Nanomaterials based on conventional nanoelectronics: single crystalline, poly-crystalline and amorphous silicon/germanium thin film and nanowire synthesis methods and their biomedical applications; Carbon based nanomaterials: graphene, fullerene and nanotubes; III-V nanomaterials; Metal oxide thin film and nanowires; Gold, silver and other metal oxide nanoparticle synthesis methods and applications; Polypyrol and molybdenum-disulfide material system; Cellulose synthesis process, characterization and properties; Biocomposites processing, characterisation and properties; Self and direct assembling of bionanomaterials; Ceramic smart drug delivery nanomaterials; Polymersomes and their biological implications; Amorphous coordination polymer particles for biomedicines; Magnetic nanoparticles for drug delivery; Nanomaterial based bioimaging probes; Gold nanostructures for therapy; Molecular bases of nanotoxicology; Bioinspired nanomaterials synthesis process and applications; Bionanomaterials for dental applications: nanostructured stainless steel, shape memory TiNi materials and applications of bulk nanostructured materials in dentistry; Future prospects, limitations, new materials for biomedical applications."},{"no":"BME 417","name":"Advanced Biofluid Mechanics","credit":3.0,"type":"Theory","details":"Review of basic fluid mechanics; Steady flow in tubes; Pulsatile flow in a rigid tube; Pulsatile flow in an elastic tube; Wave propagation in elastic tubes; Applications in circulatory system: blood flow dynamics in arteries and veins; Flow in specific blood vessels; Heart-valve hemodynamics; Diseases related to obstruction of blood flow: stroke, heart injury; Synovial fluid in joints: synovial joints physiology, function of synovial fluid, diseases, synovial fluid properties and rheology, lubrication theory, applications for synovial fluid flow; Arthritis; Knee and hip injury; Biofluid dynamics of the human brain: cerebrospinal fluid, cerebral blood flow, blood brain barrier, brain diseases; Respiratory biofluid mechanics: mechanics of breathing; Biofluid flow in artificial and assistive devices: artificial heart, artificial lung, dialysis machine."},{"no":"BME 419","name":"Implantable Systems","credit":3.0,"type":"Theory","details":"Structure of the tissue-implant interface; surface characterization of biomaterials; protein adsorption; mechanisms of cell responses; the methods for controlling the tissue-implant interface, with emphasis on orthopedic and cardiovascular applications. Development of algorithms efficient for hardware implementation. Short range wireless communication and inductive powering for medical devices short distance wireless communication. Galvanic insulation. Inductive powering and communication. Wireless body area networks. The design process and the requirements for documentation of the design and the design process for biomedical devices. Regulations and standards for biomedical devices. Safety aspects in the design of biomedical devices, in particular the electrical safety aspects."},{"no":"BME 421","name":"Rehabilitation Engineering","credit":3.0,"type":"Theory","details":"Introduction to rehabilitation engineering; Design and Prescription of prosthetic limbs, orthotic seating and positioning systems; Introduction to injuries, disability, human movement, kinesiology; Gait analysis: prosthetics and mobility assist technology; Improvement of performance and prevention of injuries."},{"no":"BME 423","name":"Human Assist Devices","credit":3.0,"type":"Theory","details":"Cardiac assist devices: principle of External counter pulsation techniques, intra-aortic balloon pump, auxiliary ventricle and schematic for temporary bypass of left ventricle, prosthetic heart valves; Hemodialyzers: artificial kidney, dialysis action, hemodialyzer unit, membrane dialysis, portable dialyzer monitoring and functional parameters; Hearing aids: common tests of audiograms, air conduction, bone conduction, masking techniques, hearing aids principles, drawbacks in the conventional unit, DSP based hearing aids; Orthoesthetic and orthopedic devices: hand and arm replacement, different types of models, externally powered limb prosthesis, feedback in orthopedic system, functional electrical stimulation, sensory assist devices; Stimulator and respiratory assist devices: stimulation, practical applications of stimulation, biofeedback, ventilator, nebulizer, humidifier."},{"no":"BME 425","name":"Drug Delivery","credit":3.0,"type":"Theory","details":"Fundamentals of drug delivery: types of drug release, mechanisms and principles of controlling drug, improving the water solubility and poorly soluble drugs, immediate, delayed, sustained and controlled release delivery systems, basic pharmacokinetics; Parenteral routes for drug delivery and targeting: long acting injections and implants; Non-parenteral routes for drug delivery and targeting: oral drug delivery, buccal and sublingual drug delivery, transdermal drug delivery, nasal drug delivery, pulmonary drug delivery, ophthalmic drug delivery; Emerging technologies: gene delivery, vaccine delivery, and nanofabrication techniques and their application in drug delivery; Nano drug delivery: techniques, chemistry, advantages and challenges."},{"no":"BME 427","name":"Introduction to Medical Robotics","credit":3.0,"type":"Theory","details":"Introduction to medical robotics: characteristics and state of art; Medical robotics in the service of patients; Kinematics of medical robotics; Tele-operation; Co-operative manipulation; Robot's dynamics and simulation; Design of medical robots: analysis of gestures, design methodologies, technological choices, security, dependability and risk reduction in medical robotics; Robot guided surgery; Rehabilitation robotics."},{"no":"BME 471","name":"Pharmaceutical Engineering","credit":3.0,"type":"Theory","details":"Pharmaceutical Processes: size reduction, size separation, heat transfer, evaporation, distillation, drying, mixing, filtration, and centrifugation; Quality Control: UV-visible spectroscopy, IR spectroscopy, mass spectrometry, NMR spectroscopy, chromatography, thermal methods of analysis, electron microscopy; Quality management: basics of quality management, principles of six sigma, pharmaceutical quality management-ICH Q10, knowledge management, quality metrics, operational excellence, and quality management review, WHO-GMP requirements, QC standards- BP, USP, statistical process control (SPC)."},{"no":"CSE 493","name":"Medical Informatics","credit":3.0,"type":"Theory","details":"Integration of Information technology and Biomedical Engineering; Introduction to networking, communications, and information infrastructures in the medical environment; Exposure to basic concepts related to networking at several levels: low-level (TCP/IP, services), medium-level (network topologies), and high-level (distributed computing, Web-based services) implementations; Commonly used medical communication protocols (HL7, DICOM) and current medical information systems (HIS, RIS, PACS); Advances in networking, such as wireless health systems, peer-to-peer topologies, grid/cloud computing; Introduction to security and encryption in networked environments."},{"no":"CSE 495","name":"Bioinformatics","credit":3.0,"type":"Theory","details":"Introduction to algorithms and computational complexity; Basic graph theoretic terminologies; Graph algorithms: DNA sequencing, DNA fragment assembly, spectrum graphs; Sequence similarity; Suffix Tree and variants with applications; Genome Alignment: maximum unique match, LCS, mutation sensitive alignments; Database search: Smith-Waterman algorithm, Fast A, BLAST and its variations, locality sensitive hashing; multiple sequence alignment; Phylogeny reconstruction; Phylogeny comparison: similarity and dissimilarity measurements, consensus tree problem; Genome rearrangement: types of genome rearrangements, sorting by reversal and other operations; Motif finding; RNA secondary structure prediction; Peptide sequencing; Population genetics."},{"no":"EEE 377","name":"Random Signals and Processes","credit":3.0,"type":"Theory","details":"Probability and Random variables: sample space, set theory, probability measure, conditional probability, total probability, Bayes theorem, independence and uncorrelatedness; Expectation, Variance, moments and characteristic functions; Commonly used distribution and density functions; Central limit theorem; Transformation of a random variables: one, two and N random variables; Joint distribution, density, moments and characteristic functions, system reliability; Random Processes: correlation and covariance functions; Process measurements; Gaussian, and Poisson random processes; Markov Process; Noise models; Stationarity and Ergodicity; Spectral Estimation; Correlation and power spectrum; Cross spectral densities; Response of linear systems to random inputs; Optimal filters: Wiener and matched filters; Statistical Estimation Techniques (ML, MMSE, MAP)."},{"no":"BME 431","name":"Telemedicine Systems","credit":3.0,"type":"Theory","details":"Introduction to telemedicine. Benefits and limitations of telemedicine. Classification of telemedicine systems. m-Health, e-Health and digital health systems. Communication infrastructure-LAN and WAN technology, circuit and packet switching, medical grade broadband. Satellite, Mobile, Internet technology for telemedicine. Video and audio-conferencing protocols. Communication protocols in telemedicine. Medical information storage and management. Hospital information systems. Functions of DICOM, PACS and HIS in telemedicine. Different applications of telemedicine: telecardiology, tele-ophthalmology, tele-radiology, telepsychiatry, remote intensive care, tele-dermatology, tele-pathology, home telehealth, emergency telemedicine and telepresence. Innovation and design considerations in telemedicine systems."},{"no":"BME 433","name":"Biosensors","credit":3.0,"type":"Theory","details":"Overview of biosensors and transducer fundamentals; Biosensor modeling and theory: variable rate coefficient, fractal analysis, the Mautner Model, analyte capture kinetics, binding and dissociation; Micro and nanotechnological sensing (e.g. electrical and electrochemical methods, absorption/transmission visible light spectroscopy); Bimolecular detection and bimolecular recognition themes (e.g. DNA-DNA and protein-antibody interactions); Surface chemistry of nanofabricated structure; Surface immobilization of biomolecules, passivation of biofunctionalized surfaces, assessment of retention of bimolecular activity; Fabrication of biosensors; Medical application of biosensors: diagnostics, drug discovery; Detection of gases on biosensor surface; Toxin and pollutant detection; Biosensor platforms: enzyme-based biosensors, antibody-based biosensors, DNA-based biosensors, optical biosensors, mechanical biosensor, electrochemical biosensors; Evolution from conventional diagnostic platform ELISA towards fast quadrant, Luminex, surface Plasmon resonance, micro cantilevers, quartz crystal microbalance and nanowire based nanosensors; Nanosensor platforms: carbon nanotube sensors, silicon nanowire biosensors, metal oxide and III-V nanowire biosensors; Biofouling and multiplexing; Data analysis and performance factors; Future prospects, limitations, new materials and methods for biosensing."},{"no":"BME 435","name":"Introduction of Biophysics of Molecules and Cells","credit":3.0,"type":"Theory","details":"Introduction to the physical principles that underlie phenomena in cell biology and the properties of biomolecules; Basic review of cell and molecular biology; Biorheology; Brownian motion; molecular interactions in macromolecules; Protein and nucleic acid structure; Physics of biopolymers; Chemical kinetics; Mechanical and adhesive properties of biomolecules; Molecular manipulation techniques; Cell membrane structure; Membrane channels and pumps; Molecular motors; Cell receptor/ligand interaction; Cell adhesion and movement."},{"no":"BME 437","name":"Engineering Optics for Medical Application","credit":3.0,"type":"Theory","details":"Introductory overview of optical phenomena and the optical properties of biological tissue; Fundamentals of optical systems design, integration and analysis used in biomedical optics; Design components: light sources, lenses, mirrors, dispersion elements optical fiber, detectors; Systems integration: radiometry and interferometer; Optical system analysis: resolution, modulation transfer function, deconvolution, tissue optics and noise; Optical imaging applications in biology and medicine: reflection, refraction, interference, diffraction, polarization, light scattering and fluorescence, and their application in biomedical imaging and microscopy."},{"no":"BME 439","name":"Neural Systems Modeling","credit":3.0,"type":"Theory","details":"Classical Neural Modeling Techniques and Applications Hodgkin-Huxley model of the excitable membrane: origin of the resting potential, electrical circuit model, phase plane, compartmental models, cable theory; Linear systems: muscle model, vestibulo-ocular model, muscle spindle model, photoreceptor model, control and stability, pupillary control model; Data acquisition and frequency domain analysis: autoregressive models; Pattern recognition applied to action potential sorting: principal components, neural networks, neurobiological example; fMRI for Investigating Neuro-Cognitive Function introduction to functional magnetic resonance imaging (fMRI): measurement vs manipulation techniques, contrast and resolution, principles and physical basis of BOLD fMRI, BOLD fMRI properties, design and analysis of fMRI experiments, from neuronal to hemodynamic activity; Preprocessing of fMRI signals: signal and noise, effects of field strength on fMRI data, sources of noises, slice time correction, head motion prevention and correction, distortion correction, functional and structural coregistration, temporal and spatial filtering; Advanced fMRI, combining fMRI with other techniques, direct cortical stimulation, single unit recording, electrical field potentials, neuronal generators of field potentials, combining fMRI with EEG and fNIRS, real time fMRI."},{"no":"BME 441","name":"Neural Engineering","credit":3.0,"type":"Theory","details":"Introduction to neural engineering and design; Basic principles of brain anatomy; Visual processing; Retinal implants; Introduction to electroencephalogram (EEG); Visual evoked potentials in EEG; Auditory processing; Cochlear implants; Neural signal processing; Motor cortex; Somatosensory cortex; Sensorimotor brain-computer interfaces (BCIs); Electrical stimulation modalities; Basal ganglia; Deep brain stimulation; Brain plasticity and neurorehabilitation; Real-time functional magnetic resonance imaging (fMRI) BCIs; Real-time functional magnetoencephalogram (MEG) BCIs; BCI application I: psychiatric disorders; BCI application II: neurological disorders; BCI application III: movement disorders; Structural connectivity in the brain; Prediction of neurological disease; Functional near infrared spectroscopy (fNIRS) BCIs; Optogenetics."},{"no":"BME 443","name":"Magnetic Resonance Imaging","credit":3.0,"type":"Theory","details":"Basic concepts of MRI; Spin physics: nuclear spin, interactions with applied magnetic fields, rf excitation, FID, T1, T2, T2* relaxation, bloch equations; Imaging principles: magnetic field gradients, spatial localization, frequency encoding, imaging equation, Fourier transform, slice selection, phase encoding, echoes, k-space, rf-excitation revisited, finite sampling, pulse sequence design; Fundamental MRI techniques: spin echo, gradient echo; Imaging considerations: image contrast, steady state, diffusion imaging, SNR, image quality, artifacts, chemical shift, spectroscopy, 3D imaging, field inhomogeneity, susceptibility, T2*, contrast agents, MR-signal phase, phase-contrast MRI, elastography; Advanced imaging principles: fast imaging, parallel imaging, functional MRI; Advanced applications: cardiovascular MRI, MR Angiography."},{"no":"BME 445","name":"Biomedical Signal Processing","credit":3.0,"type":"Theory","details":"Review of human anatomy and cell physiology; Different types of biomedical signals: electroencephalogram (EEG), electrocardiogram (ECG), electrocorticogram (ECoG), electromyogram (EMG), electrooculogram (EOG), magnetoencephalogram (MEEG), respiratory sounds, hear sounds etc.; Biomedical signal recording system: spectral characteristics of biomedical signals, biosensors and acquisition of biomedical signals, sampling, quantization and encoding, multi-rate systems, compressed sensing; Time-domain analysis of biomedical signals; Statistical analysis of biomedical signals using HOS, PCA, ICA, SVD, SSA etc; Estimation of power spectrum and correlation analysis; Time-frequency domain analysis of biomedical signals: short-time Fourier transform, discrete-cosine transform (DCT), wavelet transform, empirical mode decomposition; Digital filters for processing biomedical signals: different types of artifacts and noise, filters in time-domain and frequency-domain, time-frequency domain-based filtering; Event detection and feature extraction: signal segmentation, envelope extraction, temporal and spectral features, statistical features, pattern classification using neural networks and support vector machine; Modeling biomedical systems: autoregressive model, pole-zero and spectral modeling; Applications of biomedical systems."},{"no":"BME 449","name":"Machine Learning for Biomedical Engineers","credit":3.0,"type":"Theory","details":"Introduction to machine learning; Applications in Biomedical Engineering; Types of machine learning; Linear regression; Linear classification; Linear logistic regression; Non-parametric methods; Decision trees; K-Nearest neighbors algorithm; Multi-class Classification; Probabilistic classifiers; Unsupervised clustering; Gaussian mixture model (GMM); K-means clustering; Performance evaluation measures; Dimensionality reduction: Principal components analysis (PCA); Support vector machines (SVM); Neural networks and Deep Learning; Convolutional neural networks (CNN); Optimization methods; Reinforcement learning."}]};
+
+    function findCourse(no) {
+      return Object.values(curriculum).flat().find(c => c.no.toLowerCase() === no.toLowerCase());
+    }
+    function topicList(course) {
+      if (!course) return [];
+      return course.details.replace(/\.$/, "").split(/;\s*|\.\s+(?=[A-Z])/).map(t => t.trim()).filter(Boolean);
+    }
+    const termName = t => "Level " + t[0] + ", Term " + t[2];
+
+    // Every term keeps its own CTs, weekly routine and one-day changes
+    const terms = {};
+    for (const t in curriculum) if (t !== "electives") terms[t] = { cts: [], routine: {}, oneDay: {}, cancelled: [], updates: [] };
+
+    const home = "ECE-1104";
+    function slot(time, course, room = home, group = "", teacher = "") {
+      return { time, course, room, group, teacher };
+    }
+
+    // Level 2, Term 1: the real January 2026 routine
+    terms["2-1"].routine = {
+      6: [slot("08:00", "CT"), slot("09:00", "Math 213", home, "", "ODE: Jasim Sir"), slot("10:00", "CSE 281"), slot("11:00", "BME 203")],
+      0: [slot("08:00", "BME 201"), slot("09:00", "Math 213", home, "", "Farid Sir"), slot("10:00", "EEE 273"), slot("11:00", "CSE 282", "405", "A1"), slot("14:00", "BME 202", "", "All")],
+      1: [slot("09:00", "EEE 273"), slot("10:00", "CSE 281"), slot("11:00", "EEE 274", "B-24", "A1"), slot("11:00", "CSE 282", "405", "A2")],
+      2: [slot("08:00", "Math 213", home, "", "Farid Sir"), slot("09:00", "BME 201"), slot("10:00", "CSE 281"), slot("11:00", "BME 203"), slot("12:00", "BME 201"), slot("14:00", "BME 204", "", "A2")],
+      3: [slot("08:00", "CT"), slot("09:00", "EEE 273"), slot("10:00", "BME 203"), slot("11:00", "BME 204", "", "A1"), slot("11:00", "EEE 274", "B-24", "A2")]
+    };
+
+    // Demo data for Level 2, Term 2
+    terms["2-2"] = {
+      cts: [
+        { course: "Math 215", no: 1, at: demoDate(0, "10:00"), syllabus: topicsOf("Math 215", 0, 3), by: "CR 1" },
+        { course: "BME 205",  no: 1, at: demoDay(6, 0, "08:00"), syllabus: topicsOf("BME 205", 0, 7), by: "CR 1" },
+        { course: "CSE 283",  no: 1, at: demoDay(6, 0, "12:00"), syllabus: "Boolean algebra, logic gates", by: "CR 2" },
+        { course: "BME 211",  no: 1, at: demoDay(3, 1, "08:00"), syllabus: topicsOf("BME 211", 0, 1), by: "CR 2" },
+        { type: "Lab test", course: "CSE 284", at: demoDay(1, 1, "14:00"), syllabus: "Logic gates, flip-flops", by: "CR 1" },
+        { type: "Lab viva", course: "BME 206", at: demoDay(6, 2, "14:00"), syllabus: "All experiments", by: "CR 1" },
+        { type: "Project submission", course: "BME 208", at: demoDay(2, 2, "17:00"), syllabus: "Report and slides", by: "CR 2" }
+      ],
+      // Classes and labs of each day. 0 = Sunday ... 6 = Saturday
+      // group is "" for the whole class, "A1", "A2" or "All" for a lab
+      routine: {
+        6: [slot("08:00", "CT"), slot("09:00", "Math 215"), slot("10:00", "CSE 283"), slot("11:00", "BME 205"), slot("14:00", "BME 206", "", "A1"), slot("14:00", "CSE 284", "", "A2")],
+        0: [slot("08:00", "BME 211"), slot("09:00", "Math 215"), slot("10:00", "BME 207"), slot("11:00", "CSE 284", "", "A1"), slot("11:00", "BME 208", "", "A2")],
+        1: [slot("09:00", "BME 207"), slot("10:00", "BME 211"), slot("11:00", "BME 205"), slot("14:00", "BME 206", "", "A2")],
+        2: [slot("08:00", "Math 215"), slot("09:00", "CSE 283"), slot("10:00", "BME 207"), slot("11:00", "BME 208", "", "A1"), slot("14:00", "BME 210", "", "All")],
+        3: [slot("08:00", "CT"), slot("09:00", "BME 205"), slot("10:00", "BME 211"), slot("11:00", "CSE 283")]
+      },
+      // Changes for a single date. null means no class that day.
+      oneDay: {},
+      // Free text written by a CR. Shows until the end of the "until" date.
+      updates: [],
+      cancelled: [
+        { date: demoDay(6, 0, "").slice(0, 10), time: "09:00", course: "Math 215", group: "", teacher: "", reason: "Sir is on leave", by: "CR 1" }
+      ]
+    };
+
+    let term, cts, routine, oneDay, cancelled, updates;
+    function setTerm(t) {
+      term = t;
+      ({ cts, routine, oneDay, cancelled, updates } = terms[t]);
+      try { localStorage.setItem("term", t); } catch (e) { /* storage is off */ }
+    }
+    let savedTerm;
+    try { savedTerm = localStorage.getItem("term"); } catch (e) { /* storage is off */ }
+    setTerm(terms[savedTerm] ? savedTerm : "2-2");
+
+    // ---------- Small helpers ----------
+    const el = id => document.getElementById(id);
+    const two = n => String(n).padStart(2, "0");
+    const showTime = d => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    const showDate = d => d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+    const dateKey = d => d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+
+    // A one-day change wins over the weekly routine
+    function classOn(date) {
+      const key = dateKey(date);
+      return key in oneDay ? oneDay[key] : routine[date.getDay()];
+    }
+
+    function courseName(no) {
+      const c = findCourse(no);
+      return c ? c.name : "";
+    }
+
+    // "Today", "Tomorrow", or the date for anything later
+    function ctDay(date, now) {
+      const name = dayName(date, now);
+      return name === "Today" || name === "Tomorrow" ? name
+        : date.toLocaleDateString("en-GB", { weekday: "short" }) + ", " + date.getDate() + " " + date.toLocaleDateString("en-GB", { month: "short" });
+    }
+
+    function make(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    function dayName(date, now) {
+      const a = new Date(date).setHours(0, 0, 0, 0);
+      const b = new Date(now).setHours(0, 0, 0, 0);
+      const gap = Math.round((a - b) / 86400000);
+      if (gap === 0) return "Today";
+      if (gap === 1) return "Tomorrow";
+      return date.toLocaleDateString("en-GB", { weekday: "long" });
+    }
+
+    // ---------- Types: CT, lab test, lab viva, project ----------
+    const types = ["CT", "Lab test", "Lab viva", "Project submission"];
+    const typeOf = ct => ct.type || "CT";
+    const kind = ct => typeOf(ct) === "CT" ? "CT " + ct.no : typeOf(ct);
+
+    // "2 CTs", or "1 CT and 1 lab viva"
+    function countText(list) {
+      return types.map(t => {
+        const n = list.filter(ct => typeOf(ct) === t).length;
+        const name = t === "CT" ? t : t.toLowerCase();
+        return n ? n + " " + name + (n > 1 ? "s" : "") : "";
+      }).filter(Boolean).join(" and ");
+    }
+
+    // ---------- Mishu the cat ----------
+    function mishuMood(group, now) {
+      if (!group.length) return ["happy", "Nothing is scheduled. We are chilling."];
+      const at = new Date(group[0].at);
+      const hours = (at - now) / 3600000;
+      const topics = group.reduce((n, ct) => n + ct.syllabus.split(/[;,]/).filter(t => t.trim()).length, 0);
+      const day = ctDay(at, now);
+      const when = day === "Today" || day === "Tomorrow" ? day.toLowerCase() : "on " + day;
+      const what = countText(group) + " " + when;
+      const size = topics + (topics === 1 ? " topic" : " topics");
+
+      if (hours > 72) return ["calm", what + ". Plenty of time, start small."];
+      if (group.length > 1 || topics >= 6) return ["panic", what + ", " + size + "! Open the books!"];
+      if (typeOf(group[0]) === "Project submission") return ["worried", what + ". Is the report ready?"];
+      if (typeOf(group[0]) === "Lab viva") return ["worried", what + ". Practise saying it out loud."];
+      return ["worried", what + ", " + size + ". We can do this."];
+    }
+
+    // ---------- CT card ----------
+    function upcomingCts(now) {
+      return cts
+        .filter(ct => new Date(ct.at) > now)
+        .sort((a, b) => new Date(a.at) - new Date(b.at));
+    }
+
+    // Every CT on the nearest CT day
+    function nextDayCts(now) {
+      const list = upcomingCts(now);
+      return list.filter(ct => ct.at.slice(0, 10) === list[0].at.slice(0, 10));
+    }
+
+    function timeLeft(at, now) {
+      const left = Math.floor((at - now) / 1000);
+      return {
+        days: Math.floor(left / 86400),
+        hours: two(Math.floor(left / 3600) % 24),
+        min: two(Math.floor(left / 60) % 60),
+        sec: two(left % 60)
+      };
+    }
+
+    // One bullet per topic
+    function syllabusItems(text) {
+      const by = text.includes(";") || text.includes(":") ? ";" : ",";
+      return text.split(by).map(t => t.trim()).filter(Boolean);
+    }
+
+    function ctCard(ct, now, isFirst) {
+      const at = new Date(ct.at);
+      const t = timeLeft(at, now);
+      const part = options => at.toLocaleDateString("en-GB", options);
+      const card = make("section", "card ct", "");
+      card.dataset.type = typeOf(ct);
+
+      const head = make("div", "ct-head", "");
+      const top = make("div", "ct-top", "");
+      const title = make("div", "", "");
+      title.append(
+        make("span", "pill", kind(ct)),
+        make("h2", "", ct.course),
+        make("p", "name", courseName(ct.course))
+      );
+      const date = make("div", "date", "");
+      date.append(part({ weekday: "short" }), make("b", "", at.getDate()), part({ month: "short" }));
+      top.append(title, date);
+
+      const time = make("p", "time", "");
+      time.append(make("span", "", showTime(at)));
+      head.append(top, time);
+
+      if (isFirst) {
+        const row = make("div", "countdown", "");
+        for (const unit in t) {
+          const box = make("div", "", "");
+          box.append(make("b", "", t[unit]), unit);
+          row.append(box);
+        }
+        head.append(row);
+      } else {
+        const days = t.days ? t.days + "d " : "";
+        time.append(make("span", "", days + t.hours + "h " + t.min + "m " + t.sec + "s left"));
+      }
+
+      const body = make("div", "ct-body", "");
+      const list = make("ul", "", "");
+      list.append(...syllabusItems(ct.syllabus).map(topic => make("li", "", topic)));
+      body.append(make("strong", "", typeOf(ct) === "Project submission" ? "To submit" : "Syllabus"), list);
+      card.append(head, body);
+      return card;
+    }
+
+    function showCt(now) {
+      const group = nextDayCts(now);
+      const day = group.length ? ctDay(new Date(group[0].at), now) : "";
+      const done = cts.filter(ct => {
+        const at = new Date(ct.at);
+        return at <= now && dayName(at, now) === "Today";
+      });
+
+      const [mood, line] = mishuMood(group, now);
+      el("chill").dataset.mood = mood;
+      el("chill-title").textContent = day === "Today" ? "Today is the day!"
+        : done.length === 0 ? "Hurray! No CT today 🎉"
+        : countText(done).replace(/^1 /, "Today's ").replace(/^(?=\d)/, "Today's ") + (done.length > 1 ? " are done! 🎉" : " is done! 🎉");
+      el("chill-text").textContent = line;
+
+      el("done").hidden = done.length === 0;
+      el("done").replaceChildren(...done.map(ct =>
+        make("p", "", "✓ " + ct.course + " · " + kind(ct) + " is over")));
+
+      el("ct-label").textContent = group.length ? countText(group).replace(/^1 (?!.* and )/, "Next ") : "Next CT";
+      el("ct-day").textContent = day;
+      el("ct-cards").replaceChildren(...group.map((ct, i) => ctCard(ct, now, i === 0)));
+      if (!group.length) el("ct-cards").append(make("section", "item", "Nothing scheduled"));
+    }
+
+    // ---------- Class card ----------
+    const timeOn = (day, time) => new Date(dateKey(day) + "T" + time);
+    // A class lasts 50 minutes, a lab 2 hours 50 minutes
+    const slotEnd = (day, x) => new Date(timeOn(day, x.time).getTime() + (x.group ? 170 : 50) * 60000);
+    const byTime = (a, b) => a.time.localeCompare(b.time);
+    const roomText = room => /^\d/.test(room) ? "Room " + room : room;
+    const groupText = g => g === "All" ? "A1 A2" : g;
+
+    // ---------- Cancelled classes ----------
+    const cancelOf = (day, x) => cancelled.find(c =>
+      c.date === dateKey(day) && c.time === x.time && c.course === x.course && c.group === x.group);
+    const slotName = x => (x.course === "CT" ? "CT slot" : x.course) + (x.group ? " lab, " + groupText(x.group).replace(" ", " and ") : "");
+
+    // The notice stays until the cancelled class would have ended
+    function openCancels(now) {
+      return cancelled
+        .filter(c => slotEnd(new Date(c.date + "T00:00"), c) > now)
+        .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    }
+
+    const openUpdates = now => updates.filter(u => u.until >= dateKey(now));
+
+    function showNotice(now) {
+      const list = openCancels(now);
+      const texts = openUpdates(now);
+      el("notice").hidden = !(list.length + texts.length) || screen !== "student";
+      el("notice").replaceChildren(
+        ...texts.map(u => make("p", "text", "Update: " + u.text)),
+        ...list.map(c => noticeLine(c, now))
+      );
+    }
+
+    // "Math 215 class is cancelled" or "BME 206 lab (A1) has been cancelled"
+    function noticeLine(c, now) {
+      const at = new Date(c.date + "T" + c.time);
+      const day = dayName(at, now);
+      const short = day === "Today" || day === "Tomorrow" ? day
+        : at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+      const what = c.group ? c.course + " lab (" + groupText(c.group).replace(" ", " and ") + ") has been cancelled"
+        : c.course === "CT" ? "CT slot is cancelled"
+        : c.course + " class is cancelled";
+      const line = make("p", "", "Update: " + what);
+      line.append(make("span", "", [short + ", " + showTime(at), c.reason].filter(Boolean).join(" · ")));
+      return line;
+    }
+
+    // Today's routine shows until its last class ends or 5:00 PM, whichever is first.
+    // After that the next class day shows.
+    function dayToShow(now) {
+      for (let i = 0; i <= 30; i++) {
+        const day = new Date(now);
+        day.setDate(day.getDate() + i);
+        const list = (classOn(day) || []).filter(x => !cancelOf(day, x));
+        if (!list.length) continue;
+        if (i > 0 || (now.getHours() < 17 && list.some(x => slotEnd(day, x) > now))) return day;
+      }
+      return null;
+    }
+
+    let gridFor = "";
+    function showClass(now) {
+      const day = dayToShow(now);
+      const key = day ? dateKey(day) : "none";
+      if (gridFor !== key) { gridFor = key; fillGrid(day); }
+
+      el("classes-box").hidden = !day;
+      el("labs-box").hidden = !day;
+      el("week").hidden = !Object.keys(routine).length;
+      if (!day) {
+        el("class-day").textContent = "";
+        el("class-time").textContent = "No class";
+        el("class-info").textContent = Object.keys(routine).length ? "Nothing in the next 30 days" : "The CR has not set this term's routine yet";
+        return;
+      }
+
+      const slots = [...classOn(day)].sort(byTime);
+      const classes = slots.filter(x => !x.group);
+      const labs = slots.filter(x => x.group);
+      const ctsThatDay = cts.filter(ct => typeOf(ct) === "CT" && ct.at.slice(0, 10) === key);
+      const inSlot = x => ctsThatDay.filter(ct => ct.at.slice(11, 13) === x.time.slice(0, 2));
+      // An empty CT slot does not count as the start of the day
+      const open = slots.filter(x => !cancelOf(day, x));
+      const first = open.find(x => x.course !== "CT" || inSlot(x).length) || open[0];
+
+      const name = dayName(day, now);
+      const past = x => cancelOf(day, x) ? " cut" : slotEnd(day, x) <= now ? " over" : "";
+      const course = x => {
+        const text = make("span", "", "");
+        const lines = x.course === "CT"
+          ? ["CT slot", inSlot(x).length ? inSlot(x).map(ct => ct.course).join(", ") : "No CT announced"]
+          : [x.course, courseName(x.course), [x.teacher, roomText(x.room)].filter(Boolean).join(", ")];
+        lines.filter(Boolean).forEach((line, i) => {
+          if (i) text.append(make("br", "", ""));
+          text.append(i ? line : make("strong", "", line));
+        });
+        if (cancelOf(day, x)) text.append(make("br", "", ""), make("em", "", ["Cancelled", cancelOf(day, x).reason].filter(Boolean).join(": ")));
+        return text;
+      };
+      const labBox = (group, x) => {
+        const box = make("section", "lab" + (x ? past(x) : " none"), "");
+        box.dataset.group = group;
+        box.append(make("span", "group", groupText(group)), x ? course(x) : make("span", "", "No lab"));
+        if (x) box.append(make("b", "", showTime(timeOn(day, x.time))));
+        return box;
+      };
+
+      el("class-day").textContent = name;
+      el("class-time").textContent = showTime(timeOn(day, first.time));
+      el("class-info").textContent = first.course === "CT" ? "Starts with a CT" : first.course + " · " + courseName(first.course);
+      el("classes-label").textContent = name + "'s classes";
+      el("labs-label").textContent = name + "'s lab";
+      el("classes").replaceChildren(...classes.map(x => {
+        const row = make("div", past(x), "");
+        row.append(course(x), make("b", "", showTime(timeOn(day, x.time))));
+        return row;
+      }));
+      el("classes-box").hidden = !classes.length;
+
+      // Always say what both sections have
+      const boxes = labs.map(x => labBox(x.group, x));
+      for (const g of ["A1", "A2"]) {
+        if (!labs.some(x => x.group === g || x.group === "All")) boxes.push(labBox(g, null));
+      }
+      el("labs").replaceChildren(...boxes);
+    }
+
+    // ---------- Full class routine ----------
+    const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16];
+    function fillGrid(shownDay) {
+      const table = make("table", "", "");
+      const top = make("tr", "", "");
+      top.append(make("th", "", ""), ...hours.map((h, i) => {
+        const th = make("th", "", i + 1);
+        const h12 = h > 12 ? h - 12 : h;
+        th.append(make("small", "", h12 + ":00-" + h12 + ":50"));
+        return th;
+      }));
+      const head = make("thead", "", "");
+      head.append(top);
+      const body = make("tbody", "", "");
+
+      for (const [n, name] of [[6, "Sa"], [0, "Su"], [1, "Mo"], [2, "Tu"], [3, "We"]]) {
+        const row = make("tr", shownDay && shownDay.getDay() === n ? "now" : "", "");
+        row.append(make("th", "", name));
+        const slots = [...(routine[n] || [])].sort(byTime);
+        const cut = x => shownDay && shownDay.getDay() === n && cancelOf(shownDay, x) ? "cut" : "";
+        const hourOf = x => Math.min(16, Math.max(8, Number(x.time.slice(0, 2))));
+        for (let h = 8; h <= 16;) {
+          const lab = slots.some(x => x.group && hourOf(x) === h);
+          const span = lab ? Math.min(3, 17 - h) : 1;
+          const here = slots.filter(x => hourOf(x) >= h && hourOf(x) < h + span);
+          const cell = make("td", "", "");
+          cell.colSpan = span;
+          if (lab) {
+            const whole = here.some(x => x.group === "All");
+            for (const g of whole ? ["All"] : ["A1", "A2"]) {
+              const half = make("div", "half", "");
+              half.dataset.group = g;
+              for (const x of here.filter(x => x.group === g)) {
+                half.append(make("strong", cut(x), x.course), make("small", "", x.room), make("i", "", groupText(g)));
+              }
+              cell.append(half);
+            }
+            for (const x of here.filter(x => !x.group)) cell.append(make("div", "half", x.course));
+          } else {
+            for (const x of here) cell.append(make("strong", cut(x), x.course), make("small", "", x.teacher));
+          }
+          row.append(cell);
+          h += span;
+        }
+        body.append(row);
+      }
+      table.append(head, body);
+      el("grid").replaceChildren(table);
+    }
+
+    // ---------- Next CTs button ----------
+    function fillNextCts() {
+      const list = el("next-list");
+      list.replaceChildren();
+      const now = clock();
+      const rest = upcomingCts(now).slice(nextDayCts(now).length);
+      if (rest.length === 0) list.textContent = "Nothing more scheduled.";
+      for (const ct of rest) {
+        const at = new Date(ct.at);
+        const box = document.createElement("div");
+        box.className = "item";
+        const title = document.createElement("strong");
+        title.textContent = ct.course + " · " + kind(ct) + " · " + courseName(ct.course);
+        const when = document.createElement("p");
+        when.textContent = (dayName(at, now) === "Tomorrow" ? "Tomorrow" : showDate(at)) + ", " + showTime(at);
+        const syllabus = document.createElement("p");
+        syllabus.textContent = (typeOf(ct) === "Project submission" ? "To submit: " : "Syllabus: ") + ct.syllabus;
+        box.append(title, when, syllabus);
+        list.append(box);
+      }
+    }
+
+    el("next-btn").addEventListener("click", () => {
+      fillNextCts();
+      const list = el("next-list");
+      list.hidden = !list.hidden;
+      el("next-btn").setAttribute("aria-expanded", String(!list.hidden));
+    });
+
+    // ---------- Screens ----------
+    // Demo accounts only. The real ones live in Supabase, never in this file.
+    const accounts = [
+      { name: "CR 1", email: "cr1@example.com", password: "demo-1" },
+      { name: "CR 2", email: "cr2@example.com", password: "demo-2" }
+    ];
+    let cr = null;        // who is signed in
+    let editing = null;   // the CT being edited
+    let screen = "student";
+
+    function show(name) {
+      screen = name;
+      for (const id of ["student", "login", "home", "ct-form", "class-form", "cancel-form", "update-form"]) el(id).hidden = id !== name;
+      el("title").textContent = cr && name !== "student" ? "Hi, " + cr.name : "CT and Routine";
+      el("sign-btn").hidden = name.endsWith("-form");
+      el("sign-btn").textContent = name === "login" ? "Back"
+        : name === "home" ? "Sign out"
+        : cr ? "Back to CR panel" : "CR sign in";
+      el("term-line").textContent = termName(term);
+      showNotice(clock());
+      if (name === "home") fillHome();
+      if (name === "student") { fillNextCts(); gridFor = ""; tick(); }
+      scrollTo(0, 0);
+    }
+
+    el("sign-btn").addEventListener("click", () => {
+      if (screen === "login") show("student");
+      else if (screen === "home") { cr = null; el("toast").hidden = true; show("student"); }
+      else show(cr ? "home" : "login");
+    });
+    el("see-student").addEventListener("click", () => show("student"));
+    document.querySelectorAll(".cancel").forEach(b => b.addEventListener("click", () => show("home")));
+
+    let toastTimer, undoAction;
+    function toast(text, undo) {
+      el("toast-text").textContent = text;
+      el("undo").hidden = !undo;
+      undoAction = undo;
+      el("toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el("toast").hidden = true; }, 6000);
+    }
+    el("undo").addEventListener("click", () => {
+      undoAction();
+      el("toast").hidden = true;
+      show(screen);
+    });
+
+    // ---------- Sign in ----------
+    for (const a of accounts) {
+      const b = make("button", "", a.name);
+      b.type = "button";
+      b.onclick = () => { el("email").value = a.email; el("password").value = a.password; };
+      el("demo-logins").append(b);
+    }
+    el("login").addEventListener("submit", e => {
+      e.preventDefault();
+      cr = accounts.find(a => a.email === el("email").value.trim() && a.password === el("password").value) || null;
+      el("login-error").textContent = cr ? "" : "Email or password is wrong. Try again.";
+      if (cr) { e.target.reset(); show("home"); }
+    });
+
+    // ---------- Current term ----------
+    for (const t in terms) el("term").append(new Option(termName(t), t));
+    for (const c of curriculum.electives) {
+      const o = new Option(c.name, c.no);
+      el("electives").append(o);
+    }
+    el("term").addEventListener("change", () => {
+      const old = term;
+      setTerm(el("term").value);
+      el("term-line").textContent = termName(term);
+      fillHome();
+      toast("Now showing " + termName(term), () => setTerm(old));
+    });
+
+    // ---------- CR home ----------
+    function action(text, onclick, className = "") {
+      const b = make("button", className, text);
+      b.onclick = onclick;
+      return b;
+    }
+
+    function fillHome() {
+      el("term").value = term;
+      const now = clock();
+      el("cr-cts").replaceChildren(...upcomingCts(now).map(ct => {
+        const at = new Date(ct.at);
+        const box = make("div", "item", "");
+        const row = make("div", "row", "");
+        row.append(
+          action("Edit", () => openCtForm(ct)),
+          action("Delete", () => {
+            cts.splice(cts.indexOf(ct), 1);
+            fillHome();
+            toast(ct.course + " " + kind(ct) + " deleted", () => cts.push(ct));
+          }, "delete")
+        );
+        box.append(
+          make("strong", "", ct.course + " · " + kind(ct)),
+          make("p", "", courseName(ct.course)),
+          make("p", "", showDate(at) + ", " + showTime(at)),
+          make("p", "", (typeOf(ct) === "Project submission" ? "To submit: " : "Syllabus: ") + ct.syllabus),
+          make("p", "hint", "Last edited by " + ct.by),
+          row
+        );
+        return box;
+      }));
+      if (!el("cr-cts").children.length) el("cr-cts").append(make("p", "item", "Nothing yet. Tap the Add button."));
+
+      const describe = list => {
+        if (list === null) return "No class";
+        if (!list || !list.length) return "Not set yet";
+        return [...list].sort((a, b) => a.time.localeCompare(b.time)).map(x =>
+          showTime(new Date("2026-01-01T" + x.time)) + " " + (x.course === "CT" ? "CT slot" : x.course) + (x.group ? " (" + groupText(x.group) + ")" : "")).join(", ");
+      };
+      function line(title, c, button) {
+        const box = make("div", "item day", "");
+        const text = make("div", "", "");
+        text.append(make("strong", "", title), make("p", "", describe(c)));
+        box.append(text, button);
+        return box;
+      }
+
+      const texts = openUpdates(now);
+      el("cr-updates").replaceChildren(...texts.map(u => {
+        const box = make("div", "item", "");
+        const row = make("div", "row", "");
+        row.append(
+          action("Edit", () => openUpdateForm(u)),
+          action("Delete", () => {
+            updates.splice(updates.indexOf(u), 1);
+            fillHome();
+            toast("Update deleted", () => updates.push(u));
+          }, "delete")
+        );
+        box.append(make("p", "", u.text), make("p", "hint", "Until " + showDate(new Date(u.until + "T00:00")) + ", by " + u.by), row);
+        return box;
+      }));
+      if (!texts.length) el("cr-updates").append(make("p", "item", "None."));
+
+      const cancels = openCancels(now);
+      el("cr-cancelled").replaceChildren(...cancels.map(c => {
+        const at = new Date(c.date + "T" + c.time);
+        const box = make("div", "item day", "");
+        const text = make("div", "", "");
+        text.append(make("strong", "", slotName(c)), make("p", "", showDate(at) + ", " + showTime(at)), make("p", "hint", "Cancelled by " + c.by));
+        box.append(text, action("Restore", () => {
+          cancelled.splice(cancelled.indexOf(c), 1);
+          fillHome();
+          toast(c.course + " is back on", () => cancelled.push(c));
+        }));
+        return box;
+      }));
+      if (!cancels.length) el("cr-cancelled").append(make("p", "item", "None."));
+
+      const dates = Object.keys(oneDay).filter(k => k >= dateKey(now)).sort();
+      el("cr-changes").replaceChildren(...dates.map(k => line(
+        showDate(new Date(k + "T00:00")), oneDay[k],
+        action("Remove", () => {
+          const old = oneDay[k];
+          delete oneDay[k];
+          fillHome();
+          toast("Back to the weekly routine", () => { oneDay[k] = old; });
+        })
+      )));
+      if (!dates.length) el("cr-changes").append(make("p", "item", "None. The weekly routine is used."));
+
+      el("cr-week").replaceChildren(...[...el("c-day").options].map(o =>
+        line(o.text, routine[o.value], action("Change", () => openClassForm("week", o.value)))));
+    }
+
+    // ---------- Add or edit a CT ----------
+    el("add-ct").addEventListener("click", () => openCtForm(null));
+
+    function openCtForm(ct) {
+      editing = ct;
+      el("ct-form").reset();
+      el("ct-form-title").textContent = ct ? "Edit" : "Add";
+      if (ct) {
+        el("f-course").value = ct.course;
+        el("f-no").value = ct.no;
+        [el("f-date").value, el("f-time").value] = ct.at.split("T");
+        el("f-syllabus").value = ct.syllabus;
+      }
+      el("f-date").min = dateKey(clock());
+      setType(ct ? typeOf(ct) : "CT");
+      fillTopics();
+      show("ct-form");
+      ctFormChanged();
+    }
+
+    let formType = "CT";
+    for (const t of types) {
+      const b = make("button", "", t);
+      b.type = "button";
+      b.onclick = () => { el("f-course").value = ""; setType(t); courseChanged(); };
+      el("type-chips").append(b);
+    }
+
+    // CTs use theory courses, labs use sessionals, projects can use any
+    function setType(t) {
+      formType = t;
+      for (const b of el("type-chips").children) b.setAttribute("aria-pressed", String(b.textContent === t));
+      el("no-box").hidden = t !== "CT";
+      el("f-no").disabled = t !== "CT";
+      el("syllabus-label").textContent = t === "Project submission" ? "What to submit" : "Syllabus";
+      el("f-syllabus").placeholder = t === "Project submission" ? "Report, slides and code"
+        : t === "CT" ? "Chapter 3, slides 1 to 40, no proofs" : "Experiments 1 to 5";
+      const fits = c => t === "Project submission" || c.type === (t === "CT" ? "Theory" : "Sessional");
+      el("course-chips").replaceChildren(...curriculum[term].filter(fits).map(c => {
+        const b = make("button", "", c.no);
+        b.type = "button";
+        b.dataset.no = c.no;
+        b.append(make("span", "", c.name));
+        b.onclick = () => { el("f-course").value = c.no; courseChanged(); };
+        return b;
+      }));
+    }
+
+    // Tap a topic to add it to the syllabus, tap again to remove it
+    function fillTopics() {
+      const topics = topicList(findCourse(el("f-course").value.trim()));
+      el("topic-box").hidden = topics.length === 0;
+      el("topics").replaceChildren(...topics.map(topic => {
+        const b = make("button", "topic", topic);
+        b.type = "button";
+        b.onclick = () => {
+          const now = el("f-syllabus").value.split(/;\s*/).filter(Boolean);
+          el("f-syllabus").value = (now.includes(topic) ? now.filter(t => t !== topic) : [...now, topic]).join("; ");
+          ctFormChanged();
+        };
+        return b;
+      }));
+    }
+
+    function courseChanged() {
+      fillTopics();
+      if (!editing) {
+        const name = el("f-course").value.trim();
+        el("f-no").value = Math.max(0, ...cts.filter(c => typeOf(c) === "CT" && c.course === name).map(c => c.no)) + 1;
+      }
+      ctFormChanged();
+    }
+    el("f-course").addEventListener("input", courseChanged);
+    el("ct-form").addEventListener("input", ctFormChanged);
+
+    function readCtForm() {
+      return {
+        type: formType,
+        course: el("f-course").value.trim(),
+        no: Number(el("f-no").value),
+        at: el("f-date").value + "T" + el("f-time").value,
+        syllabus: el("f-syllabus").value.trim(),
+        by: cr.name
+      };
+    }
+
+    function ctFormChanged() {
+      const ct = readCtForm();
+      for (const b of el("course-chips").children) b.setAttribute("aria-pressed", String(b.dataset.no === ct.course));
+      const picked = ct.syllabus.split(/;\s*/);
+      for (const b of el("topics").children) b.setAttribute("aria-pressed", String(picked.includes(b.textContent)));
+
+      const others = cts.filter(c => c !== editing && c.at.slice(0, 10) === el("f-date").value);
+      el("same-day").textContent = others.length
+        ? "Already on this day: " + others.map(c => c.course + " " + kind(c) + " at " + showTime(new Date(c.at))).join(", ")
+        : "";
+
+      const before = cts.filter(c => c !== editing && formType === "CT" && typeOf(c) === "CT" && c.course === ct.course);
+      const same = before.some(c => c.no === ct.no);
+      el("no-hint").textContent = !before.length ? ""
+        : same ? "CT " + ct.no + " is already there for " + ct.course + ". Check the number."
+        : ct.course + " already has " + before.map(c => "CT " + c.no + (new Date(c.at) <= clock() ? " (done)" : "")).join(", ") + ".";
+
+      el("ct-error").textContent = "";
+      const ready = ct.course && (formType !== "CT" || ct.no) && el("f-date").value && el("f-time").value && new Date(ct.at) > clock();
+      el("preview").replaceChildren();
+      if (ready) el("preview").append(
+        make("p", "label", "Students will see"),
+        ctCard({ ...ct, syllabus: ct.syllabus || "..." }, clock(), true)
+      );
+    }
+
+    el("ct-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const ct = readCtForm();
+      if (new Date(ct.at) <= clock()) {
+        el("ct-error").textContent = "This time has already passed. Pick a later date or time.";
+        return;
+      }
+      if (editing) Object.assign(editing, ct);
+      else cts.push(ct);
+      show("home");
+      toast("Saved. Students will see it.");
+    });
+
+    // ---------- Write an update ----------
+    let editingUpdate = null;
+    el("write-update").addEventListener("click", () => openUpdateForm(null));
+
+    function openUpdateForm(u) {
+      editingUpdate = u;
+      el("u-text").value = u ? u.text : "";
+      el("u-until").min = dateKey(clock());
+      el("u-until").value = u ? u.until : dateKey(clock());
+      countText200();
+      show("update-form");
+    }
+
+    function countText200() {
+      el("u-count").textContent = 200 - el("u-text").value.length + " letters left";
+    }
+    el("u-text").addEventListener("input", countText200);
+
+    el("update-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const u = { text: el("u-text").value.trim(), until: el("u-until").value, by: cr.name };
+      if (!u.text) return;
+      if (editingUpdate) Object.assign(editingUpdate, u);
+      else updates.unshift(u);
+      show("home");
+      toast("Saved. Students will see it.");
+    });
+
+    // ---------- Cancel a class ----------
+    el("cancel-class").addEventListener("click", () => {
+      const now = clock();
+      el("x-date").min = dateKey(now);
+      el("x-date").value = dateKey(dayToShow(now) || now);
+      show("cancel-form");
+      fillCancelList();
+    });
+    el("x-date").addEventListener("change", fillCancelList);
+
+    function fillCancelList() {
+      if (!el("x-date").value) return;
+      const day = new Date(el("x-date").value + "T00:00");
+      const slots = [...(classOn(day) || [])].sort(byTime);
+      const old = slots.map(x => cancelOf(day, x)).find(Boolean);
+      el("x-reason").value = old ? old.reason : "";
+      el("cancel-list").replaceChildren(...slots.map(x => {
+        const label = make("label", "check", "");
+        const box = make("input", "", "");
+        box.type = "checkbox";
+        box.checked = Boolean(cancelOf(day, x));
+        box.slot = x.time + x.course + x.group;
+        const text = make("span", "", "");
+        text.append(make("strong", "", showTime(timeOn(day, x.time)) + ", " + slotName(x)), make("br", "", ""), courseName(x.course));
+        label.append(box, text);
+        return label;
+      }));
+      if (!slots.length) el("cancel-list").append(make("p", "", "No class on this day."));
+      previewCancel();
+    }
+
+    function tickedCancels() {
+      const date = el("x-date").value;
+      if (!date) return [];
+      const ticked = [...el("cancel-list").querySelectorAll("input:checked")].map(b => b.slot);
+      return [...(classOn(new Date(date + "T00:00")) || [])].sort(byTime)
+        .filter(x => ticked.includes(x.time + x.course + x.group))
+        .map(x => ({
+          date, time: x.time, course: x.course, group: x.group, teacher: x.teacher,
+          reason: el("x-reason").value.trim(), by: cr.name
+        }));
+    }
+
+    function previewCancel() {
+      const list = tickedCancels();
+      el("x-preview").hidden = !list.length;
+      el("x-preview").replaceChildren(...list.map(c => noticeLine(c, clock())));
+    }
+    el("cancel-form").addEventListener("input", previewCancel);
+
+    el("cancel-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const date = el("x-date").value;
+      const before = [...cancelled];
+      const keep = cancelled.filter(c => c.date !== date);
+      const added = tickedCancels();
+      cancelled.splice(0, cancelled.length, ...keep, ...added);
+      show("home");
+      toast(added.length ? "Cancelled. Students will see the notice." : "No class is cancelled that day.",
+        () => cancelled.splice(0, cancelled.length, ...before));
+    });
+
+    // ---------- Change class time ----------
+    let classMode = "day";
+    el("change-class").addEventListener("click", () => openClassForm("day"));
+    el("one-day").addEventListener("click", () => setClassMode("day"));
+    el("every-week").addEventListener("click", () => setClassMode("week"));
+    el("c-date").addEventListener("change", fillClassForm);
+    el("c-day").addEventListener("change", fillClassForm);
+    el("c-off").addEventListener("change", toggleClassFields);
+
+    function openClassForm(mode, day) {
+      const tomorrow = clock();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      el("c-date").min = dateKey(clock());
+      el("c-date").value = dateKey(tomorrow);
+      el("c-day").value = day || "6";
+      show("class-form");
+      setClassMode(mode);
+    }
+
+    function setClassMode(mode) {
+      classMode = mode;
+      const day = mode === "day";
+      el("one-day").setAttribute("aria-pressed", String(day));
+      el("every-week").setAttribute("aria-pressed", String(!day));
+      el("date-box").hidden = !day;
+      el("day-box").hidden = day;
+      el("c-date").disabled = !day;
+      fillClassForm();
+    }
+
+    function fillClassForm() {
+      if (classMode === "day" && !el("c-date").value) return;
+      const c = classMode === "day"
+        ? classOn(new Date(el("c-date").value + "T00:00"))
+        : routine[el("c-day").value];
+      el("c-off").checked = c === null;
+      el("slots").replaceChildren(...(c || []).map(slotBox));
+      if (!c || !c.length) el("slots").append(slotBox(slot("", curriculum[term][0].no)));
+      toggleClassFields();
+    }
+
+    // One editable box per class or lab
+    function slotBox(x) {
+      const box = make("div", "slot", "");
+      const field = (text, input) => { const l = make("label", "", text); l.append(input); return l; };
+      const input = (name, type, value) => {
+        const i = make("input", name, "");
+        i.type = type; i.value = value; i.required = true;
+        return i;
+      };
+      const group = make("select", "s-group", "");
+      if (x.group) group.append(new Option("A1", "A1"), new Option("A2", "A2"), new Option("A1 and A2 together", "All"));
+      else group.append(new Option("Whole class", ""));
+      group.value = x.group;
+
+      const course = make("select", "s-course", "");
+      const list = [...curriculum[term], ...(term[0] === "4" ? curriculum.electives : [])];
+      course.append(...list.map(c => new Option(c.no + " " + c.name, c.no)));
+      if (!x.group) course.append(new Option("CT slot", "CT"));
+      course.value = x.course;
+
+      const row = make("div", "row", "");
+      row.append(field("Time", input("s-time", "time", x.time)), field("Room", input("s-room", "text", x.room)));
+      row.querySelector(".s-room").required = false;
+      const teacher = input("s-teacher", "text", x.teacher);
+      teacher.required = false;
+      const remove = make("button", "delete", x.group ? "Remove lab" : "Remove class");
+      remove.type = "button";
+      remove.onclick = () => box.remove();
+      const groupField = field("Group", group);
+      groupField.hidden = !x.group;
+      box.append(groupField, field(x.group ? "Lab" : "Class", course), row, field("Teacher (optional)", teacher), remove);
+      return box;
+    }
+
+    el("add-class").addEventListener("click", () => el("slots").append(slotBox(slot("", curriculum[term][0].no))));
+    el("add-lab").addEventListener("click", () => {
+      const lab = curriculum[term].find(c => c.type === "Sessional").no;
+      const hasA1 = [...document.querySelectorAll(".s-group")].some(g => g.value === "A1");
+      el("slots").append(slotBox(slot("14:00", lab, "", hasA1 ? "A2" : "A1")));
+    });
+
+    function toggleClassFields() {
+      el("class-fields").hidden = el("c-off").checked;
+      for (const i of el("slots").querySelectorAll("input, select")) i.disabled = el("c-off").checked;
+    }
+
+    el("class-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const slots = [...el("slots").children].map(box => {
+        const value = name => box.querySelector(name).value.trim();
+        return slot(value(".s-time"), value(".s-course"), value(".s-room"), value(".s-group"), value(".s-teacher"));
+      });
+      const c = el("c-off").checked || !slots.length ? null : slots;
+      if (classMode === "day") oneDay[el("c-date").value] = c;
+      else routine[el("c-day").value] = c;
+      show("home");
+      toast("Saved. Students will see it.");
+    });
+
+    show("student");
+
+    // ---------- Update every second ----------
+    function tick() {
+      const now = clock();
+      showCt(now);
+      showClass(now);
+      showNotice(now);
+    }
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
