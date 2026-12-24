@@ -324,6 +324,8 @@
 
     <button id="manage-crs" hidden>Manage CRs</button>
     <button id="see-student">See what students see</button>
+    <button class="delete" id="sign-out">Sign out</button>
+    <p class="hint">You stay signed in on this phone until you tap Sign out.</p>
   </section>
 
   <form id="ct-form" hidden>
@@ -966,13 +968,32 @@
     let editing = null;   // the CT being edited
     let screen = "student";
 
-    function show(name) {
+    // Remember the CR on this device, so the panel opens without signing in again
+    function setCr(person) {
+      cr = person;
+      try {
+        if (person) localStorage.setItem("cr", JSON.stringify(person));
+        else localStorage.removeItem("cr");
+      } catch (e) { /* storage is off */ }
+    }
+
+    // Lets the phone's own back button move between screens
+    const depth = name => name === "student" ? 0 : name.endsWith("-form") ? 2 : 1;
+    addEventListener("popstate", e => {
+      const name = e.state && e.state.screen || "student";
+      show(name === "student" || !cr && name !== "login" ? "student" : name === "login" && !cr ? "login" : "home", true);
+    });
+
+    function show(name, fromHistory) {
+      const step = depth(name) - depth(screen);
+      if (!fromHistory && step > 0) history.pushState({ screen: name }, "");
+      else if (!fromHistory && step < 0) history.go(step);
+      else if (!fromHistory) history.replaceState({ screen: name }, "");
       screen = name;
       for (const id of ["student", "login", "home", "ct-form", "class-form", "cancel-form", "update-form", "crs-form"]) el(id).hidden = id !== name;
       el("title").textContent = cr && name !== "student" ? "Hi, " + cr.name : "CT and Routine";
       el("sign-btn").hidden = name.endsWith("-form");
-      el("sign-btn").textContent = name === "login" ? "Back"
-        : name === "home" ? "Sign out"
+      el("sign-btn").textContent = name === "login" || name === "home" ? "Back"
         : cr ? "Back to CR panel" : "CR sign in";
       el("term-line").textContent = termName(term);
       showNotice(clock());
@@ -982,9 +1003,14 @@
     }
 
     el("sign-btn").addEventListener("click", () => {
-      if (screen === "login") show("student");
-      else if (screen === "home") { cr = null; db.auth.signOut(); el("toast").hidden = true; show("student"); }
+      if (screen === "login" || screen === "home") show("student");
       else show(cr ? "home" : "login");
+    });
+    el("sign-out").addEventListener("click", () => {
+      setCr(null);
+      db.auth.signOut({ scope: "local" });
+      show("student");
+      toast("Signed out");
     });
     el("see-student").addEventListener("click", () => show("student"));
     document.querySelectorAll(".cancel").forEach(b => b.addEventListener("click", () => show("home")));
@@ -1023,6 +1049,11 @@
       } catch (e) { /* storage is off */ }
       const { data: { session } } = await db.auth.getSession();
       if (!session) {
+        // A saved name without a session is out of date (but keep it when offline)
+        if (cr && navigator.onLine) {
+          setCr(null);
+          show("student");
+        }
         if (returning) {
           show("login");
           el("login-error").textContent = "Sign in was not finished. Try again.";
@@ -1033,10 +1064,12 @@
       const { data, error } = await db.from("crs").select("name, is_admin").eq("email", email);
       if (error) return;
       if (data.length) {
-        cr = { name: data[0].name, isAdmin: data[0].is_admin };
-        show(returning ? "home" : screen);
+        setCr({ name: data[0].name, isAdmin: data[0].is_admin });
+        if (returning || screen === "login") show("home");
+        else if (screen === "student") show("student");
       } else {
-        await db.auth.signOut();
+        setCr(null);
+        await db.auth.signOut({ scope: "local" });
         show("login");
         el("login-error").textContent = email + " is not on the CR list. Ask the admin to add it.";
       }
@@ -1544,6 +1577,7 @@
 
     // Show the last saved copy at once, then get the latest
     try { useRows(JSON.parse(localStorage.getItem("rows")).rows); } catch (e) { status("Loading..."); }
+    try { cr = JSON.parse(localStorage.getItem("cr")); } catch (e) { cr = null; }
     show("student");
     refresh().then(checkSignIn);
     setInterval(refresh, 60000);
