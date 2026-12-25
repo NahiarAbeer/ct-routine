@@ -499,10 +499,10 @@
   <main id="student">
   <section class="chill" id="chill" data-mood="calm">
     <div id="mascot" role="img" aria-label="Mishu the cat, the class mascot">
-      <img class="face happy" src="mood-happy.webp" width="300" height="356" alt="" loading="lazy">
-      <img class="face calm" src="mood-calm.webp" width="300" height="356" alt="" loading="lazy">
-      <img class="face worried" src="mood-worried.webp" width="300" height="356" alt="" loading="lazy">
-      <img class="face panic" src="mood-panic.webp" width="300" height="356" alt="" loading="lazy">
+            <img class="face happy" src="mood-happy.png" width="300" height="356" alt="" loading="lazy">
+      <img class="face calm" src="mood-calm.png" width="300" height="356" alt="" loading="lazy">
+      <img class="face worried" src="mood-worried.png" width="300" height="356" alt="" loading="lazy">
+      <img class="face panic" src="mood-panic.png" width="300" height="356" alt="" loading="lazy">
     </div>
     <div>
       <h2 id="chill-title"></h2>
@@ -717,7 +717,7 @@
 
     // ---------- Mishu the cat ----------
     // On these dates Mishu always chills, whatever is coming. The CT cards still show.
-    const chillDays = ["2026-12-25", "2026-12-26", "2027-01-01", "2027-01-02", "2027-01-03"];
+    const chillDays = ["2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
 
     function mishuMood(group, now) {
       if (!group.length) return ["happy", chillDays.includes(dateKey(now)) ? "Enjoy the break." : "Nothing is scheduled. We are chilling."];
@@ -820,6 +820,9 @@
 
       const [mood, line] = mishuMood(group, now);
       el("chill").dataset.mood = mood;
+      const pic = document.querySelector("#mascot .happy");
+      const file = chillDays.includes(dateKey(now)) ? "pika.png" : "pika.webp";
+      if (pic.getAttribute("src") !== file) pic.src = file;
       el("chill-title").textContent = chillDays.includes(dateKey(now)) ? "Chill mode 😎"
         : day === "Today" ? "Today is the day!"
         : done.length === 0 ? "Hurray! No CT today 🎉"
