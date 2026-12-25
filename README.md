@@ -176,7 +176,7 @@ alter table public.updates add constraint updates_text_check check (char_length(
 | Font | CSS-এ `body`-র `font-family` |
 | Logo | `buet-logo.png`, `buet-icon.png`, আর HTML-এ `<header class="top">` |
 | সাইটের নাম | "BUET BME Live Routine" খুঁজুন: `<title>`, `id="title"`, `function show`, `privacy.html` |
-| Credit | `class="credit"` |
+| Credit (নামে Facebook link আছে) | `class="credit"` |
 | কত ঘনঘন নতুন তথ্য আনবে | `setInterval(refresh, 60000)` |
 
 ## 7. Database
@@ -257,7 +257,7 @@ This part is in English so that any AI tool can follow it exactly.
 - `cts.at` is text in local time, such as `2026-12-27T15:00`. It has no time zone.
 - Never disable Row Level Security, never give `anon` write access, and never put a `service_role` or `sb_secret_` key in any file. The `sb_publishable_` key in `index.html` is meant to be public.
 - For database changes, write a small new SQL file and also update `setup.sql`. Never drop a table that holds live data.
-- Keep the credit "Made by Nahiar Abeer, BME, BUET", `privacy.html` and its link.
+- Keep the credit "Made by Nahiar Abeer, BME, BUET" with its Facebook link, `privacy.html` and its link.
 - Test before publishing: page loads signed out, CT countdown, routine table, A1/A2 labs, sign in, add/edit/delete/undo a CT, the weekly routine table (tap, erase, labs, save, undo), cancel a class, write an update, Manage CRs, 360px width, and no errors in the console.
 
 ## 11. দায়িত্ব অন্যকে বুঝিয়ে দেওয়া
@@ -273,7 +273,6 @@ Nahiar না থাকলে সাইট চালাতে তিনটি �
 
 ## 12. যা কখনও করবেন না
 
-- Footer-এর "Not an official BUET website" লেখাটি department-এর সঙ্গে কথা না বলে সরানো।
 - Supabase-এর secret key, database password বা Google Client Secret কারও সঙ্গে, কোনো AI-এর সঙ্গে বা GitHub-এ share করা।
 - চালু project-এ `setup.sql` চালানো।
 - না বুঝে SQL-এ `drop`, `truncate` বা শর্ত ছাড়া `delete` চালানো।
