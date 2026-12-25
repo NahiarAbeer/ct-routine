@@ -218,12 +218,7 @@
     #notice .text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
     #push-list p { white-space: pre-line; overflow-wrap: anywhere; }
     #cr-updates p { white-space: pre-line; overflow-wrap: anywhere; }
-    #x-preview p + p { margin-top: 6px; }
-    #notice { padding: 4px 4px 4px 14px; }
-    #notice > div p:last-child { padding-right: 10px; }
-    #notice > div { display: flex; align-items: center; gap: 6px; }
-    #notice > div p { flex: 1; padding: 6px 0; min-width: 0; }
-    #notice button { flex: 0 0 44px; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; color: white; font-size: 24px; line-height: 1; }
+    #notice p + p, #x-preview p + p { margin-top: 6px; }
     #notice span, #x-preview span { font-size: 14px; font-weight: 400; }
     .cut strong, .cut b { text-decoration: line-through; }
     .cut em { font-style: normal; font-weight: 700; color: #b3261e; }
@@ -866,36 +861,20 @@
     let noticeDrawn = "";
     function showNotice(now) {
       const list = openCancels(now);
-      const texts = openUpdates(now).filter(u => !hiddenLines.includes(updateId(u)));
+      const texts = openUpdates(now);
       el("notice").hidden = !(list.length + texts.length) || screen !== "student";
-      // Redraw only when something changed, so a tap on × is never lost
+      // Redraw only when something changed
       const drawn = [dateKey(now), ...texts.map(updateId), ...list.map(cancelId)].join("|");
       if (noticeDrawn === drawn) return;
       noticeDrawn = drawn;
       el("notice").replaceChildren(
-        ...texts.map(u => hideRow(make("p", "text", "Update: " + u.text), updateId(u))),
-        ...list.map(c => { const row = make("div", "", ""); row.append(noticeLine(c, now)); return row; })
+        ...texts.map(u => make("p", "text", "Update: " + u.text)),
+        ...list.map(c => noticeLine(c, now))
       );
     }
 
-    // The × hides one update on this phone only. An edited update shows again.
-    // Cancelled classes have no ×, so nobody can miss one.
     const updateId = u => "u" + u.id + u.text;
     const cancelId = c => ["c", c.date, c.time, c.course, c.group, c.reason].join(" ");
-    let hiddenLines = [];
-    try { hiddenLines = JSON.parse(localStorage.getItem("hidden-lines")) || []; } catch (e) { /* storage is off */ }
-    function hideRow(line, id) {
-      const row = make("div", "", "");
-      const button = make("button", "", "×");
-      button.setAttribute("aria-label", "Hide this update on this phone");
-      button.onclick = () => {
-        hiddenLines = [...hiddenLines, id].slice(-50);
-        try { localStorage.setItem("hidden-lines", JSON.stringify(hiddenLines)); } catch (e) { /* storage is off */ }
-        showNotice(clock());
-      };
-      row.append(line, button);
-      return row;
-    }
 
     // "Math 215 class is cancelled" or "BME 206 lab (A1) has been cancelled"
     function noticeLine(c, now) {

@@ -233,7 +233,7 @@ CR কিছু save করলে database একটি message `push_queue`-ত
 | CR নতুন update লিখলে | অন্য term-এর তথ্য বদলালে |
 | CT-র আগের রাত ৮টায় | |
 
-CR panel-এর **Notifications** অংশে দেখা যায় কতটি ফোনে গেছে। "Sent" মানে Google বা Apple message-টি নিয়েছে, কেউ পড়েছে কি না তা নয়। Update-এর পাশের × শুধু নিজের ফোনে সরায়, class cancel-এর খবরে × নেই। সবার জন্য সরাতে CR panel → **Your updates → Delete**।
+CR panel-এর **Notifications** অংশে দেখা যায় কতটি ফোনে গেছে। "Sent" মানে Google বা Apple message-টি নিয়েছে, কেউ পড়েছে কি না তা নয়। Update শুধু CR সরাতে পারেন: CR panel → **Your updates → Delete**।
 
 নতুন Supabase project নিলে: `setup.sql`, তারপর `database-3-notifications.sql` ও `database-4-notification-status.sql` চালান (`database-3`-এর শেষের দিকের project ঠিকানাটি বদলে)। এরপর Edge Functions-এ `push` নামে function বানিয়ে `push-function.ts`-এর code বসান, **Verify JWT** বন্ধ রাখুন, আর একবার Test চাপুন। Signing key function নিজেই বানায়। তখন সবাইকে আবার Turn on চাপতে হবে।
 
