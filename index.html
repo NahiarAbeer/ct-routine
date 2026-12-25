@@ -215,8 +215,13 @@
     #notice, #x-preview { padding: 10px 14px; margin-bottom: 14px; color: white; background: #7a0c12; border-radius: 10px; line-height: 1.4; }
     #notice p, #x-preview p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-weight: 600; }
     #notice .text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+    #push-list p { white-space: pre-line; overflow-wrap: anywhere; }
     #cr-updates p { white-space: pre-line; overflow-wrap: anywhere; }
-    #notice p + p, #x-preview p + p { margin-top: 6px; }
+    #x-preview p + p { margin-top: 6px; }
+    #notice { padding: 4px 4px 4px 14px; }
+    #notice > div { display: flex; align-items: center; gap: 6px; }
+    #notice > div p { flex: 1; padding: 6px 0; min-width: 0; }
+    #notice button { flex: 0 0 44px; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; color: white; font-size: 24px; line-height: 1; }
     #notice span, #x-preview span { font-size: 14px; font-weight: 400; }
     .cut strong, .cut b { text-decoration: line-through; }
     .cut em { font-style: normal; font-weight: 700; color: #b3261e; }
@@ -350,6 +355,10 @@
 
     <h2>Your updates</h2>
     <div id="cr-updates"></div>
+
+    <h2>Notifications</h2>
+    <p class="hint" id="push-count"></p>
+    <div id="push-list"></div>
 
     <h2>Cancelled classes</h2>
     <div id="cr-cancelled"></div>
@@ -853,14 +862,37 @@
 
     const openUpdates = now => updates.filter(u => u.until >= dateKey(now));
 
+    let noticeDrawn = "";
     function showNotice(now) {
-      const list = openCancels(now);
-      const texts = openUpdates(now);
+      const list = openCancels(now).filter(c => !hiddenLines.includes(cancelId(c)));
+      const texts = openUpdates(now).filter(u => !hiddenLines.includes(updateId(u)));
       el("notice").hidden = !(list.length + texts.length) || screen !== "student";
+      // Redraw only when something changed, so a tap on × is never lost
+      const drawn = [dateKey(now), ...texts.map(updateId), ...list.map(cancelId)].join("|");
+      if (noticeDrawn === drawn) return;
+      noticeDrawn = drawn;
       el("notice").replaceChildren(
-        ...texts.map(u => make("p", "text", "Update: " + u.text)),
-        ...list.map(c => noticeLine(c, now))
+        ...texts.map(u => hideRow(make("p", "text", "Update: " + u.text), updateId(u))),
+        ...list.map(c => hideRow(noticeLine(c, now), cancelId(c)))
       );
+    }
+
+    // The × hides one line on this phone only. An edited update shows again.
+    const updateId = u => "u" + u.id + u.text;
+    const cancelId = c => ["c", c.date, c.time, c.course, c.group, c.reason].join(" ");
+    let hiddenLines = [];
+    try { hiddenLines = JSON.parse(localStorage.getItem("hidden-lines")) || []; } catch (e) { /* storage is off */ }
+    function hideRow(line, id) {
+      const row = make("div", "", "");
+      const button = make("button", "", "×");
+      button.setAttribute("aria-label", "Hide this update on this phone");
+      button.onclick = () => {
+        hiddenLines = [...hiddenLines, id].slice(-50);
+        try { localStorage.setItem("hidden-lines", JSON.stringify(hiddenLines)); } catch (e) { /* storage is off */ }
+        showNotice(clock());
+      };
+      row.append(line, button);
+      return row;
     }
 
     // "Math 215 class is cancelled" or "BME 206 lab (A1) has been cancelled"
@@ -1146,7 +1178,7 @@
       el("term-line").textContent = termName(term);
       showNotice(clock());
       showBell();
-      if (name === "home") fillHome();
+      if (name === "home") { fillHome(); showPushStatus(); }
       if (name === "student") { fillNextCts(); gridFor = ""; tick(); }
       scrollTo(0, 0);
     }
@@ -1937,6 +1969,30 @@
       showBell();
       scrollTo(0, 0);
     });
+
+    // CR panel: did the last notifications go out?
+    async function showPushStatus() {
+      if (screen !== "home" || document.hidden) return;
+      const { data } = await db.rpc("push_status");
+      if (!data) {
+        if (!el("push-list").children.length) el("push-count").textContent = "Could not load this list.";
+        return;
+      }
+      el("push-count").textContent = data.phones + (data.phones === 1 ? " phone has" : " phones have") + " notifications on.";
+      el("push-list").replaceChildren(...data.last.map(m => {
+        const box = make("div", "item", "");
+        const at = m.sent ? new Date(m.sent) : null;
+        const text = m.state === "sent" ? (m.phones ? "✓ Sent to " + m.delivered + " of " + m.phones + (m.phones === 1 ? " phone" : " phones") : "No phone had notifications on")
+            + ", " + ctDay(at, clock()) + " " + showTime(at)
+          : m.state === "waiting" ? "Sending. This takes about a minute."
+          : m.state === "late" ? "Not sent yet. Something may be wrong."
+          : "Not sent. Tell the class another way.";
+        box.append(make("strong", "", m.title), make("p", "", m.body), make("p", m.state === "late" || m.state === "failed" ? "error" : "hint", text));
+        return box;
+      }));
+      if (!data.last.length) el("push-list").append(make("p", "item", "None in the last 7 days."));
+    }
+    setInterval(showPushStatus, 15000);
 
     async function startBell() {
       // The old address stays quiet, so nobody gets everything twice

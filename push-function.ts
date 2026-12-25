@@ -77,9 +77,11 @@ Deno.serve(async () => {
 
     const jobs = work.messages.flatMap((m: any) => work.phones
       .filter((p: any) => !m.only || m.only === p.endpoint)
-      .map((p: any) => ({ p, message: JSON.stringify({ title: m.title, body: m.body }) })));
+      .map((p: any) => ({ p, m, message: JSON.stringify({ title: m.title, body: m.body }) })));
 
-    async function send({ p, message }: any) {
+    for (const m of work.messages) { m.phones = 0; m.delivered = 0; }
+    async function send({ p, m, message }: any) {
+      m.phones++;
       try {
         const origin = new URL(p.endpoint).origin;
         passes[origin] ||= await pass(origin, work.key);
@@ -90,7 +92,7 @@ Deno.serve(async () => {
           await new Promise(ok => setTimeout(ok, 2000));
           r = await fetch(p.endpoint, { method: "POST", headers, body });
         }
-        if (r.ok) sent++;
+        if (r.ok) { sent++; m.delivered++; }
         else {
           failed++;
           if (r.status === 404 || r.status === 410) gone.add(p.endpoint);
@@ -102,6 +104,7 @@ Deno.serve(async () => {
       }
     }
     for (let i = 0; i < jobs.length; i += 40) await Promise.all(jobs.slice(i, i + 40).map(send));
+    for (const m of work.messages) await call("push_done", { p_ids: m.ids, p_phones: m.phones, p_delivered: m.delivered });
     if (gone.size) await call("push_gone", { p_endpoints: [...gone] });
     if (jobs.length) console.log("sent", sent, "failed", failed);
     return new Response("ok");
