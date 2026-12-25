@@ -21,7 +21,9 @@ BME ক্লাসের CT, lab ও routine দেখানোর সাইট
 | `index.html` | পুরো সাইট: design (CSS), পেজ (HTML) ও কাজ (JavaScript) |
 | `supabase.js` | Supabase-এর library, version 2.121.0। হাতে বদলাবেন না |
 | `privacy.html` | Privacy ও terms। Google sign in-এর জন্য দরকার, মুছবেন না |
-| `logo.svg`, `logo.png` | সাইটের নিজস্ব logo। এটি BUET-এর official logo নয় |
+| `buet-logo.png` | BUET logo, header ও browser tab-এ |
+| `buet-icon.png` | একই logo সাদা পটভূমিতে, phone icon ও link preview-তে |
+| `logo.svg`, `logo.png` | আগের calendar logo, এখন ব্যবহার হয় না |
 | `setup.sql` | শূন্য থেকে database বানানোর SQL। চালু project-এ চালাবেন না |
 | `README.md` | এই গাইড |
 
@@ -170,7 +172,7 @@ alter table public.updates add constraint updates_text_check check (char_length(
 | Course ও syllabus | `const curriculum` |
 | Google Drive link | `class="resources"` |
 | Font | CSS-এ `body`-র `font-family` |
-| Logo | `logo.svg`, `logo.png`, আর HTML-এ `<header class="top">` |
+| Logo | `buet-logo.png`, `buet-icon.png`, আর HTML-এ `<header class="top">` |
 | সাইটের নাম | "BUET BME Live Routine" খুঁজুন: `<title>`, `id="title"`, `function show`, `privacy.html` |
 | Credit | `class="credit"` |
 | কত ঘনঘন নতুন তথ্য আনবে | `setInterval(refresh, 60000)` |
@@ -269,7 +271,7 @@ Nahiar না থাকলে সাইট চালাতে তিনটি �
 
 ## 12. যা কখনও করবেন না
 
-- অনুমতি ছাড়া BUET-এর official logo বসানো, বা "Not an official BUET website" লেখাটি সরানো।
+- Footer-এর "Not an official BUET website" লেখাটি department-এর সঙ্গে কথা না বলে সরানো।
 - Supabase-এর secret key, database password বা Google Client Secret কারও সঙ্গে, কোনো AI-এর সঙ্গে বা GitHub-এ share করা।
 - চালু project-এ `setup.sql` চালানো।
 - না বুঝে SQL-এ `drop`, `truncate` বা শর্ত ছাড়া `delete` চালানো।
