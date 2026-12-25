@@ -243,6 +243,21 @@
     #bell p { flex: 1 1 100%; }
     #bell button { flex: none; width: auto; margin: 0; padding: 12px 14px; }
     #bell #bell-later { border-color: transparent; }
+    /* Coming up next: a soft red glow and a light that slides across, until it is opened */
+    #next-btn { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden; width: 100%; margin: 14px 0 0; padding: 14px 18px; text-align: left; color: white; background: #17212b; border: 2px solid #b3261e; border-radius: 14px; box-shadow: 0 0 10px rgba(179, 38, 30, 0.35); }
+    #next-btn b { display: block; font-size: 18px; }
+    #next-btn small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: #ffd7d3; }
+    #next-btn i { flex: none; width: 11px; height: 11px; margin: -6px 4px 0 0; border: solid white; border-width: 0 3px 3px 0; transform: rotate(45deg); transition: transform 0.2s; }
+    #next-btn[aria-expanded="true"] i { margin-top: 6px; transform: rotate(-135deg); }
+    #next-btn.more[aria-expanded="false"] { animation: glow 2s ease-in-out infinite; }
+    #next-btn.more[aria-expanded="false"] i { animation: nudge 1s ease-in-out infinite; }
+    #next-btn.more[aria-expanded="false"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent); transform: translateX(-120%); animation: shine 3.2s ease-in-out infinite; pointer-events: none; }
+    #next-btn:active { transform: scale(0.98); }
+    #next-btn:focus-visible { outline: 3px solid #1d6fd1; outline-offset: 3px; }
+    @keyframes glow { 50% { border-color: #ff6a5e; box-shadow: 0 0 22px rgba(224, 52, 40, 0.75); } }
+    @keyframes nudge { 50% { transform: translateY(4px) rotate(45deg); } }
+    @keyframes shine { 60%, 100% { transform: translateX(330%); } }
+    @media (prefers-reduced-motion: reduce) { #next-btn, #next-btn i, #next-btn::after { animation: none !important; } }
     .resources {
       display: flex;
       justify-content: space-between;
@@ -514,6 +529,8 @@
 
   <p class="label"><strong id="ct-label">CT</strong> <span id="ct-day"></span></p>
   <div id="ct-cards"></div>
+  <button id="next-btn" aria-expanded="false" aria-controls="next-list"><span><b>Coming up next</b><small id="next-count"></small></span><i aria-hidden="true"></i></button>
+  <div id="next-list" hidden></div>
 
   <p class="label"><strong>Class starts</strong> <span id="class-day"></span></p>
   <section class="card class">
@@ -548,8 +565,6 @@
     <span aria-hidden="true">↗</span>
   </a>
 
-  <button id="next-btn" aria-expanded="false">Coming up next</button>
-  <div id="next-list" hidden></div>
   <button id="bell-btn" hidden></button>
 
 
@@ -1104,7 +1119,9 @@
       list.replaceChildren();
       const now = clock();
       const rest = upcomingCts(now).slice(nextDayCts(now).length);
-      if (rest.length === 0) list.textContent = "Nothing more scheduled.";
+      if (rest.length === 0) list.append(make("p", "item", "Nothing more scheduled."));
+      el("next-count").textContent = rest.length ? countText(rest).replace(/ and (?=.* and )/g, ", ") + " after this" : "Nothing more scheduled";
+      el("next-btn").classList.toggle("more", rest.length > 0);
       for (const ct of rest) {
         const at = new Date(ct.at);
         const box = document.createElement("div");
