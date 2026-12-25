@@ -181,6 +181,7 @@ alter table public.updates add constraint updates_text_check check (char_length(
 | Font | CSS-এ `body`-র `font-family` |
 | Logo | `buet-logo.png`, `buet-icon.png`, আর HTML-এ `<header class="top">` |
 | সাইটের নাম | "BUET BME Live Routine" খুঁজুন: `<title>`, `id="title"`, `function show`, `privacy.html` |
+| প্রতি subject-এ কয়টি CT (progress bar) | `const ctsPerCourse` |
 | ছুটির chill mode-এর তারিখ | `const chillDays` |
 | Credit (নামে Facebook link আছে) | `class="credit"` |
 | কত ঘনঘন নতুন তথ্য আনবে | `setInterval(refresh, 60000)` |

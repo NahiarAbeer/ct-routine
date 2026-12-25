@@ -243,6 +243,24 @@
     #bell p { flex: 1 1 100%; }
     #bell button { flex: none; width: auto; margin: 0; padding: 12px 14px; }
     #bell #bell-later { border-color: transparent; }
+    /* CT progress */
+    .progress { margin-top: 24px; padding: 16px 18px; background: white; border-radius: 14px; }
+    .progress-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+    .progress h2 { font-size: 20px; }
+    .bar { display: flex; gap: 4px; }
+    .bar i { flex: 1; height: 12px; border-radius: 6px; background: #dde3e8; }
+    .bar i.ct-set { background: #f3a63b; }
+    .bar i.ct-over { background: #17693c; }
+    #progress-bar { gap: 0; margin-top: 12px; border-radius: 8px; overflow: hidden; background: #dde3e8; }
+    #progress-bar i { flex: none; height: 16px; border-radius: 0; }
+    .key { display: flex; gap: 16px; margin: 10px 0 4px; font-size: 14px; color: #4c5964; }
+    .key span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: #dde3e8; border: 1px solid #aab4bd; vertical-align: -1px; }
+    .key .set-key::before { background: #f3a63b; border-color: #f3a63b; }
+    .key .done-key::before { background: #17693c; border-color: #17693c; }
+    #progress-list > div { padding: 12px 0 2px; }
+    #progress-list p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; line-height: 1.35; }
+    #progress-list small { font-size: 14px; color: #4c5964; }
+    #progress-list p b { flex: none; font-size: 15px; }
     /* Coming up next: a soft red glow and a light that slides across, until it is opened */
     #next-btn { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden; width: 100%; margin: 14px 0 0; padding: 14px 18px; text-align: left; color: white; background: #17212b; border: 2px solid #b3261e; border-radius: 14px; box-shadow: 0 0 10px rgba(179, 38, 30, 0.35); }
     #next-btn b { display: block; font-size: 18px; }
@@ -560,6 +578,13 @@
     <p class="hint" id="swipe">Swipe sideways to see the afternoon.</p>
   </details>
 
+  <section class="progress" aria-labelledby="progress-title">
+    <div class="progress-top"><h2 id="progress-title">CT progress</h2><b id="progress-count"></b></div>
+    <div class="bar" id="progress-bar"></div>
+    <p class="key"><span class="done-key">Done</span><span class="set-key">Date set</span><span>Left</span></p>
+    <div id="progress-list"></div>
+  </section>
+
   <a class="resources" href="https://drive.google.com/drive/folders/1j6FqK4fmG98bqiMEmbCm33NW3vKUBu19" target="_blank" rel="noopener">
     <span><strong>Course details and resources</strong><br>Opens Google Drive</span>
     <span aria-hidden="true">↗</span>
@@ -852,6 +877,51 @@
       el("ct-day").textContent = day;
       el("ct-cards").replaceChildren(...group.map((ct, i) => ctCard(ct, now, i === 0)));
       if (!group.length) el("ct-cards").append(make("section", "item", "Nothing scheduled"));
+    }
+
+    // ---------- CT progress ----------
+    const ctsPerCourse = 4;   // how many CTs each theory course takes in a term
+
+    // CT 3 being over means CT 1 and 2 are over too, even if nobody added them
+    function ctProgress(now) {
+      const list = cts.filter(ct => typeOf(ct) === "CT");
+      const theory = curriculum[term].filter(c => c.type === "Theory").map(c => c.no);
+      const courses = [...new Set([...theory, ...list.map(ct => ct.course)])];
+      return courses.map(course => {
+        const own = list.filter(ct => ct.course === course);
+        const over = own.filter(ct => new Date(ct.at) <= now);
+        const done = Math.max(over.length, ...over.map(ct => Number(ct.no) || 0));
+        const set = own.length - over.length;
+        return { course, done, set, total: Math.max(ctsPerCourse, done + set) };
+      });
+    }
+
+    let progressDrawn = "";
+    function showProgress(now) {
+      const rows = ctProgress(now);
+      const drawn = JSON.stringify(rows);
+      if (progressDrawn === drawn) return;
+      progressDrawn = drawn;
+      const sum = key => rows.reduce((n, x) => n + x[key], 0);
+      const done = sum("done"), set = sum("set"), total = sum("total");
+      el("progress-count").textContent = done + " of " + total + " done, " + (total - done) + " left";
+      const part = (className, n) => {
+        const i = make("i", className, "");
+        i.style.width = 100 * n / total + "%";
+        return i;
+      };
+      el("progress-bar").replaceChildren(part("ct-over", done), part("ct-set", set));
+      el("progress-list").replaceChildren(...rows.map(x => {
+        const box = make("div", "", "");
+        const line = make("p", "", "");
+        const name = make("span", "", "");
+        name.append(make("strong", "", x.course), " ", make("small", "", courseName(x.course)));
+        line.append(name, make("b", "", x.done >= x.total ? "All done 🎉" : x.done + " of " + x.total));
+        const bar = make("div", "bar", "");
+        for (let n = 0; n < x.total; n++) bar.append(make("i", n < x.done ? "ct-over" : n < x.done + x.set ? "ct-set" : "", ""));
+        box.append(line, bar);
+        return box;
+      }));
     }
 
     // ---------- Class card ----------
@@ -2054,6 +2124,7 @@
     function tick() {
       const now = clock();
       showCt(now);
+      showProgress(now);
       showClass(now);
       showNotice(now);
     }
