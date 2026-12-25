@@ -283,7 +283,7 @@ This part is in English so that any AI tool can follow it exactly.
 - Never disable Row Level Security, never give `anon` write access, and never put a `service_role` or `sb_secret_` key in any file. The `sb_publishable_` key in `index.html` is meant to be public.
 - Notifications: triggers on `cts`, `cancelled` and `updates` write to `push_queue`; `pg_cron` calls the Edge Function `push`, whose code is `push-function.ts`. A trigger error must never block a save. Never expose `push_phones`, `push_queue` or `push_keys`, and never print the private key.
 - For database changes, write a small new SQL file and also update `setup.sql`. Never drop a table that holds live data.
-- Keep the credit "Made by Nahiar Abeer, BME, BUET" with its Facebook link, `privacy.html` and its link.
+- Keep the credit "Made by Nahiar Abeer, BME-24, BUET" with its Facebook link, `privacy.html` and its link.
 - Test before publishing: page loads signed out, CT countdown, routine table, A1/A2 labs, sign in, add/edit/delete/undo a CT, the weekly routine table (tap, erase, labs, save, undo), cancel a class, write an update, Manage CRs, 360px width, and no errors in the console.
 
 ## 11. দায়িত্ব অন্যকে বুঝিয়ে দেওয়া
