@@ -8,13 +8,15 @@ BME ক্লাসের CT, lab ও routine দেখানোর সাইট
 
 | কী | কোথায় |
 |---|---|
-| Live সাইট | https://nahiarabeer.github.io/ct-routine/ |
+| Live সাইট | https://bme-live-routine.pages.dev/ |
+| পুরোনো ঠিকানা (এখনও চলে) | https://nahiarabeer.github.io/ct-routine/ |
+| Hosting (Cloudflare Pages) | https://dash.cloudflare.com, project `bme-live-routine` |
 | Code (GitHub) | https://github.com/NahiarAbeer/ct-routine |
 | Database (Supabase) | https://supabase.com/dashboard/project/dmdwaoiiwnncfvgomnib |
 | Google sign in | https://console.cloud.google.com/auth/clients?project=ct-routine |
 | Admin-এর যোগাযোগ | সাইটের Privacy পেজে |
 
-**কীভাবে চলে:** GitHub Pages পেজটি দেখায়। পেজ খুললে সেটি Supabase থেকে CT ও routine আনে। CR Google দিয়ে sign in করে তথ্য বদলায়। কোনো নিজস্ব server বা build নেই, মাসিক খরচ ০ টাকা।
+**কীভাবে চলে:** GitHub-এ file বদলালে Cloudflare Pages নিজে থেকে নতুন সাইট তুলে দেয়। পেজ খুললে সেটি Supabase থেকে CT ও routine আনে। CR Google দিয়ে sign in করে তথ্য বদলায়। কোনো নিজস্ব server বা build নেই, মাসিক খরচ ০ টাকা।
 
 | File | কাজ |
 |---|---|
@@ -204,14 +206,14 @@ alter table public.updates add constraint updates_text_check check (char_length(
 
 | কোথায় | কী থাকতে হবে |
 |---|---|
-| Google → Clients → JavaScript origins | `https://nahiarabeer.github.io` |
+| Google → Clients → JavaScript origins | `https://nahiarabeer.github.io` (sign-in Supabase হয়ে যায়, তাই নতুন ঠিকানা লাগে না) |
 | Google → Clients → Redirect URIs | `https://dmdwaoiiwnncfvgomnib.supabase.co/auth/v1/callback` |
 | Google → Audience | In production |
 | Google → Branding | home page, `privacy.html`-এর link, domain |
 | Supabase → Auth → Providers → Google | Enabled, Client ID ও Secret |
-| Supabase → Auth → URL Configuration | Site URL: `https://nahiarabeer.github.io/ct-routine/` |
+| Supabase → Auth → URL Configuration | Site URL: `https://bme-live-routine.pages.dev/`; Redirect URLs: `https://nahiarabeer.github.io/ct-routine/` |
 
-**সাইটের ঠিকানা বদলালে** (নতুন domain বা GitHub নাম): JavaScript origins, Branding ও Site URL বদলান। **নতুন Supabase project নিলে:** Redirect URI, আর `index.html`-এ `supabase.createClient`-এর ঠিকানা ও publishable key বদলান, তারপর `setup.sql` চালান।
+**সাইটের ঠিকানা বদলালে** (নতুন domain বা GitHub নাম): Supabase-এর Site URL বদলান, পুরোনো ঠিকানা Redirect URLs-এ রাখুন, আর `index.html`-এর `og:image` বদলান। **নতুন Supabase project নিলে:** Redirect URI, আর `index.html`-এ `supabase.createClient`-এর ঠিকানা ও publishable key বদলান, তারপর `setup.sql` চালান।
 
 ## 9. সমস্যা ও সমাধান
 
@@ -244,7 +246,7 @@ how to test it, and whether the database must change.
 
 This part is in English so that any AI tool can follow it exactly.
 
-- Stack: one static `index.html` with plain HTML, CSS and JavaScript. No framework and no build step. GitHub Pages hosts it. Supabase stores the data. Keep it this way unless the owner asks.
+- Stack: one static `index.html` with plain HTML, CSS and JavaScript. No framework and no build step. Cloudflare Pages (project `bme-live-routine`) deploys every push to `main`; GitHub Pages still serves the old address. Supabase stores the data. Keep it this way unless the owner asks.
 - Get the current `index.html` from GitHub before editing. Older copies may be out of date.
 - Many students use low-end phones. Design for 360px width first, keep pages light, and keep buttons at least 44px tall.
 - Data flow: `load()` reads all tables, `useRows()` fills `terms`, and `setTerm()` points `cts`, `routine`, `oneDay`, `cancelled` and `updates` at the current term. `tick()` redraws every second. `refresh()` reloads every 60 seconds on the student screen.
