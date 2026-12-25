@@ -27,6 +27,9 @@ BME ক্লাসের CT, lab ও routine দেখানোর সাইট
 | `buet-icon.png` | একই logo সাদা পটভূমিতে, phone icon ও link preview-তে |
 | `logo.svg`, `logo.png` | আগের calendar logo, এখন ব্যবহার হয় না |
 | `setup.sql` | শূন্য থেকে database বানানোর SQL। চালু project-এ চালাবেন না |
+| `sw.js`, `manifest.json` | ফোনে notification দেখানো, আর Home Screen-এ app-এর মতো খোলা |
+| `database-3-notifications.sql` | Notification-এর database অংশ। নতুন project-এ `setup.sql`-এর পরে চালাতে হয় |
+| `push-function.ts` | Supabase Edge Function `push`-এর code, এটি notification পাঠায় |
 | `README.md` | এই গাইড |
 
 **মনে রাখুন:** design থাকে GitHub-এ, তথ্য থাকে Supabase-এ। Design বদলালে তথ্য মোছে না।
@@ -215,6 +218,20 @@ alter table public.updates add constraint updates_text_check check (char_length(
 
 **সাইটের ঠিকানা বদলালে** (নতুন domain বা GitHub নাম): Supabase-এর Site URL বদলান, পুরোনো ঠিকানা Redirect URLs-এ রাখুন, আর `index.html`-এর `og:image` বদলান। **নতুন Supabase project নিলে:** Redirect URI, আর `index.html`-এ `supabase.createClient`-এর ঠিকানা ও publishable key বদলান, তারপর `setup.sql` চালান।
 
+### Notification কীভাবে চলে
+
+CR কিছু save করলে database একটি message `push_queue`-তে রাখে। প্রতি মিনিটে database দেখে কিছু জমা আছে কি না, থাকলে `push` function সেটি সব ফোনে পাঠায়। ২০ সেকেন্ডের মধ্যে Undo করলে কিছুই যায় না।
+
+| কখন যায় | কখন যায় না |
+|---|---|
+| Class বা lab cancel হলে, আবার চালু হলে | Syllabus বা বানান বদলালে |
+| নতুন CT, lab test, viva, project | Weekly routine বা এক দিনের routine বদলালে |
+| CT-র তারিখ বা সময় বদলালে, CT মুছলে | পাঠানো update পরে edit করলে |
+| CR নতুন update লিখলে | অন্য term-এর তথ্য বদলালে |
+| CT-র আগের রাত ৮টায় | |
+
+নতুন Supabase project নিলে: `setup.sql`, তারপর `database-3-notifications.sql` চালান (শেষের দিকের project ঠিকানাটি বদলে)। এরপর Edge Functions-এ `push` নামে function বানিয়ে `push-function.ts`-এর code বসান, **Verify JWT** বন্ধ রাখুন, আর একবার Test চাপুন। Signing key function নিজেই বানায়। তখন সবাইকে আবার Turn on চাপতে হবে।
+
 ## 9. সমস্যা ও সমাধান
 
 | সমস্যা | সম্ভাব্য কারণ | সমাধান |
@@ -229,6 +246,8 @@ alter table public.updates add constraint updates_text_check check (char_length(
 | নতুন design দেখা যাচ্ছে না | Browser-এ পুরোনো copy, বা build চলছে | 2 মিনিট পর Ctrl+F5। GitHub → **Actions** দেখুন |
 | পেজ ফাঁকা বা বাটন কাজ করে না | Code-এ ভুল | F12 → **Console**-এর লাল লেখা copy করুন, দরকারে আগের version ফেরান |
 | ভুল সময়ে CT | AM/PM ভুল | CR panel-এ Edit |
+| একজন notification পায় না | Allow দেওয়া হয়নি, battery saver, বা Messenger-এর ভেতরে সাইট খোলা | Chrome-এ খুলে Turn off করে আবার Turn on |
+| কেউই notification পায় না | `push` function-এ ভুল | Supabase → Edge Functions → `push` → **Logs** দেখুন |
 | "Today" বা countdown ভুল | ফোনের তারিখ বা time zone ভুল | ফোনে automatic date & time চালু করুন |
 
 ## 10. AI-কে দিয়ে কাজ করানো
@@ -256,6 +275,7 @@ This part is in English so that any AI tool can follow it exactly.
 - Keep the `slots` JSON shape in section 6 so existing routines keep working.
 - `cts.at` is text in local time, such as `2026-12-27T15:00`. It has no time zone.
 - Never disable Row Level Security, never give `anon` write access, and never put a `service_role` or `sb_secret_` key in any file. The `sb_publishable_` key in `index.html` is meant to be public.
+- Notifications: triggers on `cts`, `cancelled` and `updates` write to `push_queue`; `pg_cron` calls the Edge Function `push`, whose code is `push-function.ts`. A trigger error must never block a save. Never expose `push_phones`, `push_queue` or `push_keys`, and never print the private key.
 - For database changes, write a small new SQL file and also update `setup.sql`. Never drop a table that holds live data.
 - Keep the credit "Made by Nahiar Abeer, BME, BUET" with its Facebook link, `privacy.html` and its link.
 - Test before publishing: page loads signed out, CT countdown, routine table, A1/A2 labs, sign in, add/edit/delete/undo a CT, the weekly routine table (tap, erase, labs, save, undo), cancel a class, write an update, Manage CRs, 360px width, and no errors in the console.

@@ -1,0 +1,10 @@
+{
+  "name": "BUET BME Live Routine",
+  "short_name": "BME Routine",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f7",
+  "theme_color": "#17212b",
+  "icons": [{ "src": "buet-icon.png", "sizes": "512x512", "type": "image/png" }]
+}

@@ -12,6 +12,7 @@
   <meta property="og:image" content="https://bme-live-routine.pages.dev/buet-icon.png">
   <link rel="icon" href="buet-logo.png" type="image/png">
   <link rel="apple-touch-icon" href="buet-icon.png">
+  <link rel="manifest" href="manifest.json">
   <style>
     * { box-sizing: border-box; margin: 0; }
 
@@ -236,6 +237,10 @@
     .grid + .hint { margin-top: 6px; }
     .slot { margin-top: 14px; padding: 2px 14px 14px; border: 1px solid #b9c2ca; border-radius: 12px; }
     .slot button { margin-top: 14px; padding: 12px; }
+    #bell { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; margin-bottom: 16px; background: white; border: 2px solid #17693c; border-radius: 12px; line-height: 1.4; }
+    #bell p { flex: 1 1 100%; }
+    #bell button { flex: none; width: auto; margin: 0; padding: 12px 14px; }
+    #bell #bell-later { border-color: transparent; }
     .resources {
       display: flex;
       justify-content: space-between;
@@ -312,6 +317,12 @@
   </header>
 
   <p class="done" id="status" role="status" hidden></p>
+
+  <section id="bell" hidden>
+    <p id="bell-text" role="status"></p>
+    <button class="main" id="bell-on">Turn on</button>
+    <button id="bell-later">Not now</button>
+  </section>
 
   <section id="login" hidden>
     <div class="item">
@@ -443,6 +454,7 @@
     <h2>Write an update</h2>
     <label>Message <textarea id="u-text" maxlength="200" placeholder="Math 215 class will not happen today. Sir is trying to take it on Sunday at 11:00 AM." required></textarea></label>
     <p class="hint" id="u-count"></p>
+    <p class="hint">A new update also goes to every phone with notifications on. Editing it later does not send it again.</p>
     <label>Show until the end of <input id="u-until" type="date" required></label>
     <div class="row">
       <button type="button" class="cancel">Back</button>
@@ -538,6 +550,7 @@
 
   <button id="next-btn" aria-expanded="false">Coming up next</button>
   <div id="next-list" hidden></div>
+  <button id="bell-btn" hidden></button>
 
 
     <footer class="credit">
@@ -1132,6 +1145,7 @@
         : cr ? "CR panel" : "CR sign in";
       el("term-line").textContent = termName(term);
       showNotice(clock());
+      showBell();
       if (name === "home") fillHome();
       if (name === "student") { fillNextCts(); gridFor = ""; tick(); }
       scrollTo(0, 0);
@@ -1827,6 +1841,124 @@
         "Saved. Students will see it.");
     });
 
+    // ---------- Phone notifications ----------
+    // The database sends them. See database-3-notifications.sql and push-function.ts.
+    const bellKey = name => { try { return localStorage.getItem(name); } catch (e) { return null; } };
+    const setBellKey = (name, value) => {
+      try { value ? localStorage.setItem(name, value) : localStorage.removeItem(name); } catch (e) { /* storage is off */ }
+    };
+    const isIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    let bellOpen = false, bellReady = false, bellNote = "", pushKey = null;
+
+    const bellHelp = () => canPush ? ""
+      : isIphone ? "On iPhone: open this site in Safari, tap Share, then Add to Home Screen. Open it from that icon and turn on notifications there."
+      : "This browser cannot show notifications. Open the site in Chrome, not inside Messenger or Facebook.";
+
+    function showBell() {
+      const on = bellKey("push") === "on";
+      const student = screen === "student" && bellReady;
+      const help = bellHelp();
+      el("bell").hidden = !student || on || !(bellOpen || !bellKey("push-later"));
+      el("bell-text").textContent = bellNote || help || "Get a notification when a class is cancelled or a CT is added.";
+      el("bell-on").hidden = Boolean(help);
+      el("bell-btn").hidden = !student;
+      el("bell-btn").textContent = on ? "Notifications are on. Turn off" : "Turn on notifications";
+    }
+
+    const keyBytes = key => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+
+    async function phoneSubscription() {
+      const work = await navigator.serviceWorker.register("sw.js");
+      await navigator.serviceWorker.ready;
+      return [work, await work.pushManager.getSubscription()];
+    }
+
+    async function tellDatabase(sub) {
+      const { endpoint, keys } = sub.toJSON();
+      const { error } = await db.rpc("push_on", { p_endpoint: endpoint, p_key: keys.p256dh, p_auth: keys.auth });
+      if (error) throw error;
+    }
+
+    async function bellTurnOn() {
+      el("bell-on").disabled = true;
+      bellNote = "";
+      try {
+        const answer = await Notification.requestPermission();
+        if (answer !== "granted") {
+          bellNote = answer === "denied"
+            ? "Notifications are blocked for this site. Allow them in your browser's site settings, then try again."
+            : "Tap Allow when your phone asks.";
+          return;
+        }
+        const [work, old] = await phoneSubscription();
+        const sub = old || await work.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) });
+        await tellDatabase(sub);
+        setBellKey("push", "on");
+        setBellKey("push-day", dateKey(clock()));
+        toast("Done. A first notification comes in about a minute.");
+      } catch (e) {
+        bellNote = navigator.brave
+          ? "Brave blocks this. In Brave settings, search for push messaging, turn on Google services for push messaging, restart Brave and try again."
+          : "Could not turn on notifications. Check your internet and try again.";
+      } finally {
+        el("bell-on").disabled = false;
+        showBell();
+      }
+    }
+
+    async function bellTurnOff() {
+      try {
+        const [, sub] = await phoneSubscription();
+        if (sub) {
+          const { error } = await db.rpc("push_off", { p_endpoint: sub.endpoint });
+          if (error) throw error;
+          await sub.unsubscribe();
+        }
+        setBellKey("push", "");
+        setBellKey("push-later", "1");
+        bellOpen = false;
+        toast("Notifications are off");
+      } catch (e) {
+        toast("Not changed. Check your internet and try again.");
+      }
+      showBell();
+    }
+
+    el("bell-on").addEventListener("click", bellTurnOn);
+    el("bell-later").addEventListener("click", () => {
+      setBellKey("push-later", "1");
+      bellOpen = false;
+      showBell();
+    });
+    el("bell-btn").addEventListener("click", () => {
+      if (bellKey("push") === "on") return bellTurnOff();
+      bellOpen = true;
+      showBell();
+      scrollTo(0, 0);
+    });
+
+    async function startBell() {
+      // The old address stays quiet, so nobody gets everything twice
+      if (location.hostname.endsWith("github.io")) return;
+      const { data } = await db.rpc("push_public_key");
+      if (!data) return;
+      pushKey = data;
+      bellReady = true;
+      // Phones sometimes change their push address, so check once a day
+      if (bellKey("push") === "on" && canPush && bellKey("push-day") !== dateKey(clock())) {
+        try {
+          const [work, old] = await phoneSubscription();
+          if (Notification.permission !== "granted") setBellKey("push", "");
+          else {
+            await tellDatabase(old || await work.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) }));
+            setBellKey("push-day", dateKey(clock()));
+          }
+        } catch (e) { /* try again tomorrow or on the next visit */ }
+      }
+      showBell();
+    }
+
     // ---------- Start ----------
     function status(text) {
       el("status").textContent = text;
@@ -1856,7 +1988,7 @@
     try { useRows(JSON.parse(localStorage.getItem("rows")).rows); } catch (e) { status("Loading..."); }
     try { cr = JSON.parse(localStorage.getItem("cr")); } catch (e) { cr = null; }
     show("student");
-    refresh().then(checkSignIn);
+    refresh().then(checkSignIn).then(startBell);
     setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
     addEventListener("online", refresh);
