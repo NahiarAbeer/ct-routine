@@ -25,6 +25,7 @@ BME ক্লাসের CT, lab ও routine দেখানোর সাইট
 | `privacy.html` | Privacy ও terms। Google sign in-এর জন্য দরকার, মুছবেন না |
 | `buet-logo.png` | BUET logo, header ও browser tab-এ |
 | `buet-icon.png` | একই logo সাদা পটভূমিতে, phone icon ও link preview-তে |
+| `mood-happy.webp`, `mood-calm.webp`, `mood-worried.webp`, `mood-panic.webp` | Mishu-র চারটি mood। বদলাতে একই নামে নতুন ছবি তুলুন |
 | `logo.svg`, `logo.png` | আগের calendar logo, এখন ব্যবহার হয় না |
 | `setup.sql` | শূন্য থেকে database বানানোর SQL। চালু project-এ চালাবেন না |
 | `sw.js`, `manifest.json` | ফোনে notification দেখানো, আর Home Screen-এ app-এর মতো খোলা |
@@ -180,6 +181,7 @@ alter table public.updates add constraint updates_text_check check (char_length(
 | Font | CSS-এ `body`-র `font-family` |
 | Logo | `buet-logo.png`, `buet-icon.png`, আর HTML-এ `<header class="top">` |
 | সাইটের নাম | "BUET BME Live Routine" খুঁজুন: `<title>`, `id="title"`, `function show`, `privacy.html` |
+| ছুটির chill mode-এর তারিখ | `const chillDays` |
 | Credit (নামে Facebook link আছে) | `class="credit"` |
 | কত ঘনঘন নতুন তথ্য আনবে | `setInterval(refresh, 60000)` |
 

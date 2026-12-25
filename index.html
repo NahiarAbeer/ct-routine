@@ -52,13 +52,14 @@
     .chill { display: flex; align-items: center; gap: 14px; padding: 16px; }
     .chill[data-mood="worried"] { background: #ffd2a1; }
     .chill[data-mood="panic"] { background: #ffc4bd; }
-    .chill svg { flex: 0 0 104px; width: 104px; height: 112px; overflow: visible; }
+    .chill #mascot { flex: 0 0 110px; min-height: 131px; }
+    .chill #mascot img { width: 110px; height: auto; vertical-align: top; }
     .chill h2 { font-size: 21px; line-height: 1.25; }
     .face { display: none; }
     [data-mood="calm"] .calm, [data-mood="happy"] .happy,
     [data-mood="worried"] .worried, [data-mood="panic"] .panic { display: inline; }
     .chill[data-mood="calm"] { background: #cfeee6; }
-    #mascot { transform-origin: 80px 164px; animation: breathe 3s ease-in-out infinite; }
+    #mascot { transform-origin: 50% 98%; animation: breathe 3s ease-in-out infinite; }
     [data-mood="happy"] #mascot { animation: hop 0.9s ease-in-out infinite; }
     [data-mood="worried"] #mascot { animation: sway 1.4s ease-in-out infinite; }
     [data-mood="panic"] #mascot { animation: shake 0.25s linear infinite; }
@@ -502,18 +503,12 @@
 
   <main id="student">
   <section class="chill" id="chill" data-mood="calm">
-    <svg viewBox="0 0 160 172" role="img" aria-label="Mishu the cat, the class mascot">
-<g id="mascot" fill="none" stroke="#3b2430" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-<g class="face calm"><path d="M104 152q42 6 36-28" stroke-width="19"/><path d="M104 152q42 6 36-28" stroke="#8a5a44" stroke-width="11"/></g><g class="face happy"><path d="M106 146q36-6 28-44 0-10 10-10" stroke-width="19"/><path d="M106 146q36-6 28-44 0-10 10-10" stroke="#8a5a44" stroke-width="11"/></g><g class="face worried"><path d="M104 154q30 8 44-4" stroke-width="19"/><path d="M104 154q30 8 44-4" stroke="#8a5a44" stroke-width="11"/></g><g class="face panic"><path d="M104 152l12 6 6-10 12 2-2-12 12-3-8-10 9-8-11-6 3-10-13 3-5 16-7 14-10 6z" fill="#8a5a44"/></g><g class="face calm"><path d="M36 58L34 15q14 4 32 20zM124 58l2-43q-14 4-32 20z" fill="#8a5a44"/><path d="M44 42l-1-14 11 8M116 42l1-14-11 8" stroke="#f3a6a6" stroke-width="5"/></g><g class="face happy"><path d="M36 58L34 15q14 4 32 20zM124 58l2-43q-14 4-32 20z" fill="#8a5a44"/><path d="M44 42l-1-14 11 8M116 42l1-14-11 8" stroke="#f3a6a6" stroke-width="5"/></g><g class="face worried"><path d="M34 68L6 58q14-18 42-22zM126 68l28-10q-14-18-42-22z" fill="#8a5a44"/></g><g class="face panic"><path d="M34 68L6 58q14-18 42-22zM126 68l28-10q-14-18-42-22z" fill="#8a5a44"/></g>
-<path d="M54 104q-14 58 4 60h44q18-2 4-60z" fill="#fff1dc"/>
-<path d="M55 164q0-13 11-13t11 13zM83 164q0-13 11-13t11 13z" fill="#8a5a44"/>
-<path d="M58 108q4 24 22 24t22-24" stroke="#1d9a8a" stroke-width="5"/><circle cx="80" cy="138" r="7" fill="#d5dbe0" stroke-width="3"/>
-<path d="M80 28c34 0 52 20 52 44 0 26-22 40-52 40S28 98 28 72c0-24 18-44 52-44z" fill="#fff1dc"/>
-<path d="M80 72c16 0 23 9 23 19s-10 17-23 17-23-7-23-17 7-19 23-19z" fill="#dcae8a" stroke="none"/>
-<path d="M75 84h10l-5 6z" fill="#3b2430" stroke-width="3"/>
-<path d="M36 82l-16-4M36 91l-16 3M124 82l16-4M124 91l16 3" stroke-width="2.5"/>
-<g class="face calm"><path d="M47 70q8 7 16 0M97 70q8 7 16 0M72 95q4 5 8-1 4 6 8 1"/><path d="M60 126q4 12 12 10" stroke-width="19"/><path d="M60 126q4 12 12 10" stroke="#fff1dc" stroke-width="11"/><path d="M100 126q-4 12-12 10" stroke-width="19"/><path d="M100 126q-4 12-12 10" stroke="#fff1dc" stroke-width="11"/><path d="M136 30h11l-11 12h11M150 11h8l-8 9h8" stroke-width="3"/></g><g class="face happy"><path d="M47 73q8-11 16 0M97 73q8-11 16 0"/><path d="M70 94h20q-1 13-10 13T70 94z" fill="#c9455b" stroke-width="3"/><path d="M54 122Q28 116 20 96" stroke-width="19"/><path d="M54 122Q28 116 20 96" stroke="#8a5a44" stroke-width="11"/><path d="M106 122q26-6 34-26" stroke-width="19"/><path d="M106 122q26-6 34-26" stroke="#8a5a44" stroke-width="11"/></g><g class="face worried"><circle cx="55" cy="70" r="9" fill="#3f8fd0" stroke-width="3.5"/><circle cx="105" cy="70" r="9" fill="#3f8fd0" stroke-width="3.5"/><g fill="#3b2430" stroke="none"><circle cx="55" cy="70" r="5.5"/><circle cx="105" cy="70" r="5.5"/></g><g fill="#fff" stroke="none"><circle cx="58" cy="67" r="2.5"/><circle cx="108" cy="67" r="2.5"/></g><path d="M45 55l14-5M115 55l-14-5M72 99q8-7 16 0"/><path d="M130 42q7 10 0 13-7-3 0-13z" fill="#8fd3ff" stroke-width="2.5"/><path d="M58 128q6-10 14-13" stroke-width="19"/><path d="M58 128q6-10 14-13" stroke="#8a5a44" stroke-width="11"/><path d="M102 128q-6-10-14-13" stroke-width="19"/><path d="M102 128q-6-10-14-13" stroke="#8a5a44" stroke-width="11"/></g><g class="face panic"><path d="M66 29l4-13 7 9 5-12 6 12 8-8 1 13" fill="#fff1dc" stroke-width="3.5"/><circle cx="55" cy="70" r="12" fill="#3f8fd0" stroke-width="3.5"/><circle cx="105" cy="70" r="12" fill="#3f8fd0" stroke-width="3.5"/><g fill="#3b2430" stroke="none"><circle cx="55" cy="70" r="3"/><circle cx="105" cy="70" r="3"/></g><g fill="#fff" stroke="none"><circle cx="58" cy="67" r="2.5"/><circle cx="108" cy="67" r="2.5"/></g><ellipse cx="80" cy="99" rx="6" ry="5.5" fill="#c9455b" stroke-width="3"/><path d="M140 26q7 10 0 13-7-3 0-13z" fill="#8fd3ff" stroke-width="2.5"/><path d="M20 26q7 10 0 13-7-3 0-13z" fill="#8fd3ff" stroke-width="2.5"/><path d="M54 124Q18 118 30 90" stroke-width="19"/><path d="M54 124Q18 118 30 90" stroke="#8a5a44" stroke-width="11"/><path d="M106 124q36-6 24-34" stroke-width="19"/><path d="M106 124q36-6 24-34" stroke="#8a5a44" stroke-width="11"/></g>
-</g></svg>
+    <div id="mascot" role="img" aria-label="Mishu the cat, the class mascot">
+      <img class="face happy" src="mood-happy.webp" width="300" height="356" alt="" loading="lazy">
+      <img class="face calm" src="mood-calm.webp" width="300" height="356" alt="" loading="lazy">
+      <img class="face worried" src="mood-worried.webp" width="300" height="356" alt="" loading="lazy">
+      <img class="face panic" src="mood-panic.webp" width="300" height="356" alt="" loading="lazy">
+    </div>
     <div>
       <h2 id="chill-title"></h2>
       <p id="chill-text"></p>
@@ -726,8 +721,11 @@
     }
 
     // ---------- Mishu the cat ----------
+    // On these dates Mishu always chills, whatever is coming. The CT cards still show.
+    const chillDays = ["2026-12-25", "2026-12-26", "2027-01-01", "2027-01-02", "2027-01-03"];
+
     function mishuMood(group, now) {
-      if (!group.length) return ["happy", "Nothing is scheduled. We are chilling."];
+      if (!group.length) return ["happy", chillDays.includes(dateKey(now)) ? "Enjoy the break." : "Nothing is scheduled. We are chilling."];
       const at = new Date(group[0].at);
       const hours = (at - now) / 3600000;
       const topics = group.reduce((n, ct) => n + ct.syllabus.split(/[;,]/).filter(t => t.trim()).length, 0);
@@ -736,6 +734,7 @@
       const what = countText(group) + " " + when;
       const size = topics + (topics === 1 ? " topic" : " topics");
 
+      if (chillDays.includes(dateKey(now))) return ["happy", "Enjoy the break. " + what + "."];
       if (hours > 72) return ["calm", what + ". Plenty of time, start small."];
       if (group.length > 1 || topics >= 6) return ["panic", what + ", " + size + "! Open the books!"];
       if (typeOf(group[0]) === "Project submission") return ["worried", what + ". Is the report ready?"];
@@ -826,7 +825,8 @@
 
       const [mood, line] = mishuMood(group, now);
       el("chill").dataset.mood = mood;
-      el("chill-title").textContent = day === "Today" ? "Today is the day!"
+      el("chill-title").textContent = chillDays.includes(dateKey(now)) ? "Chill mode 😎"
+        : day === "Today" ? "Today is the day!"
         : done.length === 0 ? "Hurray! No CT today 🎉"
         : countText(done).replace(/^1 /, "Today's ").replace(/^(?=\d)/, "Today's ") + (done.length > 1 ? " are done! 🎉" : " is done! 🎉");
       el("chill-text").textContent = line;
