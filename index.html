@@ -836,7 +836,7 @@
       const [mood, line] = mishuMood(group, now);
       el("chill").dataset.mood = mood;
       const pic = document.querySelector("#mascot .happy");
-      const file = chillDays.includes(dateKey(now)) ? "pika.png" : "pika.webp";
+      const file = chillDays.includes(dateKey(now)) ? "pika.png" : "mood-happy.png";
       if (pic.getAttribute("src") !== file) pic.src = file;
       el("chill-title").textContent = chillDays.includes(dateKey(now)) ? "Chill mode 😎"
         : day === "Today" ? "Today is the day!"
