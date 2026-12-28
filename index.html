@@ -1159,7 +1159,7 @@
         const date = new Date(start);
         date.setDate(date.getDate() + i);
         const key = dateKey(date);
-        const exams = cts.filter(ct => ct.at.slice(0, 10) === key);
+        const exams = cts.filter(ct => ct.at.slice(0, 10) === key && !(beforeTerm(ct) && new Date(ct.at) <= now));
         const slots = classOn(date) || [];
         // Thursday and Friday show only when something is on
         if (i > 4 && !slots.length && !exams.length) continue;
