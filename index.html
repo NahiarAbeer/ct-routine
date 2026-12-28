@@ -908,8 +908,7 @@
 
     // CT 3 being over means CT 1 and 2 are over too, even if nobody added them
     function ctProgress(now) {
-      const started = dateKey(now) >= (termStart[term] || "");
-      const list = cts.filter(ct => typeOf(ct) === "CT" && !(started && beforeTerm(ct)));
+      const list = cts.filter(ct => typeOf(ct) === "CT" && !beforeTerm(ct));
       const theory = curriculum[term].filter(c => c.type === "Theory").map(c => c.no);
       const courses = [...new Set([...theory, ...list.map(ct => ct.course)])];
       return courses.map(course => {
