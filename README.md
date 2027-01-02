@@ -26,6 +26,7 @@ BME ক্লাসের CT, lab ও routine দেখানোর সাইট
 | `buet-logo.png` | BUET logo, header ও browser tab-এ |
 | `buet-icon.png` | একই logo সাদা পটভূমিতে, phone icon ও link preview-তে |
 | `mood-happy.webp`, `mood-calm.webp`, `mood-worried.webp`, `mood-panic.webp` | Mishu-র চারটি mood। বদলাতে একই নামে নতুন ছবি তুলুন |
+| `routine-2-2.webp` | Level 2, Term 2-এর ছাপা routine-এর ছবি, CT progress-এর আগে দেখায় |
 | `logo.svg`, `logo.png` | আগের calendar logo, এখন ব্যবহার হয় না |
 | `setup.sql` | শূন্য থেকে database বানানোর SQL। চালু project-এ চালাবেন না |
 | `sw.js`, `manifest.json` | ফোনে notification দেখানো, আর Home Screen-এ app-এর মতো খোলা |
@@ -185,6 +186,7 @@ alter table public.updates add constraint updates_text_check check (char_length(
 | কোন তারিখ থেকে CT শূন্য থেকে গোনা হবে | `const termStart`। নতুন term শুরু হলে সেই term-এর তারিখ যোগ করুন |
 | প্রতি subject-এ কয়টি CT (progress bar) | `const ctsPerCourse` |
 | ছুটির chill mode-এর তারিখ | `const chillDays` |
+| Default routine-এর ছবি | `const routinePictures`। নতুন term-এর ছবি তুলে তার নাম যোগ করুন |
 | Credit (নামে Facebook link আছে) | `class="credit"` |
 | কত ঘনঘন নতুন তথ্য আনবে | `setInterval(refresh, 60000)` |
 

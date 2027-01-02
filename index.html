@@ -253,6 +253,12 @@
     #bell p { flex: 1 1 100%; }
     #bell button { flex: none; width: auto; margin: 0; padding: 12px 14px; }
     #bell #bell-later { border-color: transparent; }
+    /* Default routine picture */
+    #default-routine { margin-top: 24px; }
+    #default-routine h2 { font-size: 20px; }
+    #default-routine a { display: block; margin-top: 10px; padding: 6px; background: white; border: 1px solid var(--edge); border-radius: 10px; }
+    #default-routine img { display: block; width: 100%; height: auto; }
+    #default-routine .hint { margin-top: 6px; }
     /* CT progress */
     .progress { margin-top: 24px; padding: 16px 18px; background: var(--card); border-radius: 14px; }
     .progress-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
@@ -598,6 +604,12 @@
     <p class="hint" id="swipe">Swipe sideways to see the afternoon.</p>
   </details>
 
+  <section id="default-routine" aria-labelledby="default-title" hidden>
+    <h2 id="default-title">Default routine</h2>
+    <a target="_blank" rel="noopener"><img width="1600" height="1230" alt="" loading="lazy"></a>
+    <p class="hint">Tap the picture to zoom. Cancelled or changed classes show only in the routine above.</p>
+  </section>
+
   <section class="progress" aria-labelledby="progress-title">
     <div class="progress-top"><h2 id="progress-title">CT progress</h2><b id="progress-count"></b></div>
     <div class="bar" id="progress-bar"></div>
@@ -897,6 +909,22 @@
       el("ct-day").textContent = day;
       el("ct-cards").replaceChildren(...group.map((ct, i) => ctCard(ct, now, i === 0)));
       if (!group.length) el("ct-cards").append(make("section", "item", "Nothing scheduled"));
+    }
+
+    // ---------- Default routine picture ----------
+    // The department's printed routine. A term without a picture shows nothing here.
+    const routinePictures = { "2-2": "routine-2-2.webp" };
+    let pictureFor = "";
+    function showDefaultRoutine() {
+      if (pictureFor === term) return;
+      pictureFor = term;
+      const file = routinePictures[term];
+      el("default-routine").hidden = !file;
+      if (!file) return;
+      const img = document.querySelector("#default-routine img");
+      img.src = file;
+      img.alt = "Printed weekly class routine for " + termName(term);
+      img.parentElement.href = file;
     }
 
     // ---------- CT progress ----------
@@ -2162,6 +2190,7 @@
     function tick() {
       const now = clock();
       showCt(now);
+      showDefaultRoutine();
       showProgress(now);
       showClass(now);
       showNotice(now);
